@@ -349,5 +349,35 @@ test('all 7 gap-filling helpers work cleanly', async () => {
   assert.ok(rt.hpoTerms.length >= 1);
 });
 
+test('Wave 1 helpers (tractability, HPO assays, screenability, humanize/KI, MZ) work cleanly', async () => {
+  const {
+    computeTractabilityScore, mapHpoToConcreteAssays, computeScreenabilityScore,
+    computeHumanizeVsKnockIn, computeMaternalZygoticStrategy,
+  } = await import('../public/js/utils.js');
+
+  const easy = computeTractabilityScore({ zfId: 85, mmId: 95, zfMult: 1, zfAlleles: 4, zfPhenos: 6, hasDaniocell: true, cdsBp: 1800 });
+  const hard = computeTractabilityScore({ zfId: 35, mmId: 60, zfMult: 2, zfAlleles: 0, zfPhenos: 0, hasDaniocell: false, cdsBp: 6200 });
+  assert.ok(easy.score > hard.score);
+  assert.equal(easy.timelineTier, '2-wk F0 / existing');
+
+  const assays = mapHpoToConcreteAssays('seizures, hearing loss, cardiomyopathy');
+  assert.ok(assays.length >= 3);
+  assert.ok(assays.some((a) => /PTZ/i.test(a.assay)));
+  assert.ok(assays.some((a) => /startle/i.test(a.assay)));
+
+  const scr = computeScreenabilityScore(assays, true, false);
+  assert.ok(scr.score >= 75);
+  assert.match(scr.tier, /High/i);
+
+  const hum = computeHumanizeVsKnockIn({ percId: 38, hasOhnolog: false, conserved: false, knockInTier: 'unreachable', cdsLengthBp: 1800 });
+  assert.match(hum.strategy, /Humanize/i);
+
+  const be = computeHumanizeVsKnockIn({ percId: 80, hasOhnolog: false, conserved: true, knockInTier: 'base_edit_clean', cdsLengthBp: 1800 });
+  assert.match(be.strategy, /Base-Edit/i);
+
+  const mz = computeMaternalZygoticStrategy({ stages: [{ stage: 'blastula' }] }, []);
+  assert.equal(mz.maternalRisk, 'Elevated');
+});
+
 
 

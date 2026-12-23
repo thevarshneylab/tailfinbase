@@ -2033,3 +2033,261 @@ export function parsePhenopacketJson(text) {
   };
 }
 
+// ─── Wave 1 High-Impact Functional Helpers ───
+
+/**
+ * Rank a candidate gene by TRACTABILITY ("cost & time to prove"), orthogonal to pathogenicity.
+ * Works on Batch Triage rows (or synthetic objects) without fabricating dollar quotes.
+ */
+export function computeTractabilityScore(row = {}) {
+  const zfId = Number(row.zfId ?? 0);
+  const mmId = Number(row.mmId ?? 0);
+  const zfMult = Number(row.zfMult ?? 1);
+  const zfAlleles = Number(row.zfAlleles ?? 0);
+  const zfPhenos = Number(row.zfPhenos ?? 0);
+  const mmAlleles = Number(row.mmAlleles ?? 0);
+  const hasDaniocell = Boolean(row.hasDaniocell);
+  const cdsBp = Number(row.cdsBp ?? 0);
+
+  const factors = [];
+  let score = 0;
+
+  // 1. Orthology cleanliness (25 pts)
+  if (zfId > 0 && zfMult === 1) { score += 25; factors.push('1:1 ZF ortholog (+25)'); }
+  else if (zfId > 0 && zfMult === 2) { score += 12; factors.push('1:2 ohnolog (+12)'); }
+  else if (zfId > 0) { score += 6; factors.push(`1:${zfMult} paralog (+6)`); }
+  else if (mmId > 0) { score += 8; factors.push('Mouse-only ortholog (+8)'); }
+
+  // 2. Sequence conservation (20 pts)
+  const bestId = Math.max(zfId, mmId * 0.85);
+  const consPts = Math.min(20, Math.round((bestId / 100) * 20));
+  score += consPts;
+  factors.push(`Conservation ${zfId || mmId}% (+${consPts})`);
+
+  // 3. Existing stock / allele readiness (25 pts)
+  if (zfAlleles > 0 && zfPhenos > 0) { score += 25; factors.push(`ZFIN line + phenos (+25)`); }
+  else if (zfAlleles > 0) { score += 16; factors.push(`ZFIN allele exists (+16)`); }
+  else if (mmAlleles > 0) { score += 12; factors.push(`MGI allele exists (+12)`); }
+  else { factors.push('De novo build (0)'); }
+
+  // 4. CDS / mRNA rescue tractability (15 pts)
+  if (cdsBp > 0 && cdsBp <= 2500) { score += 15; factors.push(`Compact CDS ${cdsBp} bp (+15)`); }
+  else if (cdsBp > 2500 && cdsBp <= 4500) { score += 9; factors.push(`Mid CDS ${cdsBp} bp (+9)`); }
+  else if (cdsBp > 4500) { score += 3; factors.push(`Long CDS ${cdsBp} bp (+3)`); }
+  else { score += 10; factors.push('Std F0/pCS2+ assumed (+10)'); }
+
+  // 5. Atlas & assay readout readiness (15 pts)
+  if (hasDaniocell) { score += 15; factors.push('Daniocell scRNA-seq (+15)'); }
+  else if (zfPhenos > 0) { score += 10; factors.push('Known ZF phenos (+10)'); }
+  else { score += 4; factors.push('Limited atlas (+4)'); }
+
+  score = Math.min(100, Math.max(0, score));
+  const timelineTier =
+    score >= 78 ? '2-wk F0 / existing'
+    : score >= 58 ? '2–4 mo rescue/stable'
+    : score >= 38 ? '4–9 mo KI / dual KO'
+    : '9–12+ mo mouse/fallback';
+
+  return { score, timelineTier, factors };
+}
+
+export const CURATED_HPO_ASSAYS = [
+  {
+    id: 'seizure',
+    domain: 'Neurological / Epilepsy',
+    match: /seiz|epilep|convuls|status epilep|dravet|myoclon/i,
+    assay: 'PTZ-induced locomotor & calcium seizure assay (EthoVision / DanioVision)',
+    stage: '5–7 dpf',
+    readout: 'High-speed burst count, distance moved, GCaMP6f synchrony',
+    plateReadable: true,
+    throughput: '96-well',
+    protocol: 'Baraban et al., Neuroscience 2005 (standard PTZ zebrafish model)',
+  },
+  {
+    id: 'hearing',
+    domain: 'Auditory / Vestibular',
+    match: /hear|deaf|auditory|sensorineural|cochlear|vestib|balance|hair cell|dfnb/i,
+    assay: 'Acoustic startle / prepulse inhibition + DASPEI/FM1-43 lateral-line hair-cell staining',
+    stage: '5–6 dpf',
+    readout: 'Startle response amplitude/latency & neuromast hair-cell survival count',
+    plateReadable: true,
+    throughput: '96-well (imaging) / 24–96-well (behavior)',
+    protocol: 'Zebrafish lateral-line hair-cell & acoustic startle assays',
+  },
+  {
+    id: 'vision',
+    domain: 'Ophthalmologic / Retinal',
+    match: /retin|blind|vision|nystagm|macula|cone|rod|optic|photorecept|cataract|coloboma/i,
+    assay: 'Optokinetic response (OKR) + Visual Motor Response (VMR) dark–light flash',
+    stage: '5–7 dpf',
+    readout: 'Saccade frequency/gain (OKR) & light-transition velocity (VMR)',
+    plateReadable: true,
+    throughput: '96-well (VMR) / Low–Med (OKR)',
+    protocol: 'Emran et al., J Vis Exp 2008 (VMR) / Brockerhoff OKR assay',
+  },
+  {
+    id: 'cardiac',
+    domain: 'Cardiovascular',
+    match: /cardio|heart|arrhythm|ventric|atrial|bradycard|tachycard|qt |myocard|sarcomer/i,
+    assay: 'High-speed video heartbeat & fractional shortening + Tg(myl7:EGFP) morphology',
+    stage: '2–5 dpf',
+    readout: 'Heart rate (bpm), % fractional shortening, pericardial edema score',
+    plateReadable: true,
+    throughput: '96-well automated imaging',
+    protocol: 'Standard zebrafish brightfield/Tg(myl7:EGFP) cardiac contractility assay',
+  },
+  {
+    id: 'craniofacial',
+    domain: 'Craniofacial / Skeletal',
+    match: /cranio|cleft|palate|micrognath|dysmorph|skelet|bone|dwarf|achondro|short stature|scolios|craniosynost/i,
+    assay: 'Alcian blue cartilage & Alizarin red bone staining (+ head-width/Meckel angle morphometry)',
+    stage: '5–7 dpf (cartilage) / 14+ dpf (bone)',
+    readout: 'Ceratohyal angle, jaw length ratio, craniofacial symmetry',
+    plateReadable: true,
+    throughput: '24–96-well imaging',
+    protocol: 'Walker & Kimmel / standard Alcian blue–Alizarin red double stain',
+  },
+  {
+    id: 'neuromuscular',
+    domain: 'Neuromuscular / Motor',
+    match: /myopath|musc|hypoton|ataxi|weak|motor|spastic|dystroph|paralys|gait|chorea/i,
+    assay: 'Touch-evoked escape response (TEER) + polarized-light birefringence',
+    stage: '2–5 dpf',
+    readout: 'Escape distance/latency & sarcomere birefringence integrity score',
+    plateReadable: true,
+    throughput: '96-well (spontaneous coiling/swimming) / Med (birefringence)',
+    protocol: 'Granato/Saint-Amant TEER & Smith et al. muscle birefringence assay',
+  },
+  {
+    id: 'neurodev',
+    domain: 'Neurodevelopmental / Brain',
+    match: /microceph|macroceph|autism|intellect|develop.*delay|brain|cortical|hydroceph|corpus callos/i,
+    assay: 'Brain-volume morphometry (Tg(elavl3:H2B-GCaMP6f) / HuC/D) + PH3/TUNEL proliferation-apoptosis',
+    stage: '2–5 dpf',
+    readout: 'Head/brain area ratio, neural progenitor count, apoptotic foci',
+    plateReadable: true,
+    throughput: '96-well confocal/brightfield',
+    protocol: 'Standard larval CNS morphometry & cleaved-caspase-3/TUNEL assay',
+  },
+  {
+    id: 'renal',
+    domain: 'Renal / Ciliopathy',
+    match: /renal|kidney|nephro|polycyst|proteinuria|glom|ciliop|hydroneph/i,
+    assay: 'Pronephric cyst scoring + 10–70 kDa dextran clearance assay',
+    stage: '2–4 dpf',
+    readout: 'Pronephric dilation index, pericardial edema, glomerular filtration retention',
+    plateReadable: false,
+    throughput: 'Low–Med (microinjection required)',
+    protocol: 'Drummond zebrafish pronephros cyst & dextran clearance assay',
+  },
+  {
+    id: 'pigmentation',
+    domain: 'Pigmentation / Neural Crest',
+    match: /pigment|albin|melan|vitiligo|piebald|waardenburg|neural crest/i,
+    assay: 'Melanophore count, patterning & melanin absorbance quantification',
+    stage: '2–5 dpf',
+    readout: 'Dorsal/lateral melanophore number & optical density',
+    plateReadable: true,
+    throughput: '96-well brightfield',
+    protocol: 'Standard larval zebrafish pigmentation imaging screen',
+  },
+  {
+    id: 'hematologic',
+    domain: 'Hematologic / Vascular',
+    match: /anemi|thrombocyt|neutropen|leukop|bleed|coagul|hemoph|erythro|heme|vascul|angiogen/i,
+    assay: 'o-dianisidine hemoglobin stain / Tg(gata1:dsRed) flow + Tg(fli1a:EGFP) vasculature',
+    stage: '2–4 dpf',
+    readout: 'Erythrocyte hemoglobin density, ISV sprouting, blood-flow velocity',
+    plateReadable: true,
+    throughput: '96-well fluorescence',
+    protocol: 'Standard o-dianisidine & Tg(fli1a:EGFP) vascular patterning assay',
+  },
+  {
+    id: 'metabolic',
+    domain: 'Metabolic / Hepatic / GI',
+    match: /hepat|liver|cholesta|steatos|metabol|lipid|glucose|glycog|diabet|mitochond|lactat/i,
+    assay: 'Oil Red O / Nile Red lipid stain + Seahorse OCR / liver-size morphometry (Tg(fabp10a:dsRed))',
+    stage: '4–6 dpf',
+    readout: 'Hepatic steatosis score, yolk-consumption rate, oxygen consumption rate (OCR)',
+    plateReadable: true,
+    throughput: '96-well (imaging / Seahorse XF)',
+    protocol: 'Standard larval Oil Red O / Nile Red hepatic steatosis assay',
+  },
+];
+
+export function mapHpoToConcreteAssays(hpoRaw = '', data = null) {
+  const hayParts = [String(hpoRaw || '')];
+  if (data?.human?.hpo?.items?.length) {
+    hayParts.push(data.human.hpo.items.slice(0, 20).map((x) => x.name || x.term || '').join(' '));
+  }
+  if (data?.human?.diseases?.items?.length) {
+    hayParts.push(data.human.diseases.items.slice(0, 5).map((x) => x.name || '').join(' '));
+  }
+  const hay = hayParts.join(' ');
+  const matched = CURATED_HPO_ASSAYS.filter((a) => a.match.test(hay));
+  return matched;
+}
+
+export function computeScreenabilityScore(assays = [], hasDaniocell = false, hasOhnolog = false) {
+  if (!assays.length) {
+    return {
+      score: hasDaniocell ? 35 : 20,
+      tier: 'Low / Unknown',
+      rationale: 'No plate-readable HPO assay matched yet — add patient HPO terms to evaluate 96-well small-molecule screenability.',
+    };
+  }
+  const plateCount = assays.filter((a) => a.plateReadable).length;
+  let score = 30 + Math.min(45, plateCount * 22);
+  if (hasDaniocell) score += 15;
+  if (!hasOhnolog) score += 10;
+  else score -= 10;
+  score = Math.min(100, Math.max(0, score));
+  const tier = score >= 75 ? 'High (96-well ready)' : score >= 50 ? 'Moderate (scalable)' : 'Low (specialized)';
+  const rationale = plateCount > 0
+    ? `${plateCount}/${assays.length} mapped assay(s) are 96-well larval plate-readable (${assays.filter((a) => a.plateReadable).slice(0, 2).map((a) => a.domain).join(', ')})${hasOhnolog ? '; account for ohnolog redundancy before screening.' : '.'}`
+    : 'Mapped assay(s) require manual microinjection/imaging rather than standard 96-well screening.';
+  return { score, tier, rationale };
+}
+
+export function computeHumanizeVsKnockIn({ percId = 0, hasOhnolog = false, conserved = false, knockInTier = '', cdsLengthBp = 0 } = {}) {
+  const id = Number(percId || 0);
+  if (knockInTier === 'base_edit_clean' && conserved) {
+    return { strategy: 'Direct Base-Edit Knock-In', tone: 'good', reason: 'Clean ABE/CBE window at a conserved residue — fastest, cleanest endogenous variant install.' };
+  }
+  if (knockInTier === 'prime_edit' && conserved) {
+    return { strategy: 'Prime-Edit Knock-In (pegRNA)', tone: 'info', reason: 'Conserved residue with nearby NGG nick; prime editing installs the exact missense without DSBs.' };
+  }
+  if (knockInTier === 'hdr_ssodn' && conserved && id >= 55) {
+    return { strategy: 'Cas9 + ssODN HDR Knock-In', tone: 'warn', reason: 'Conserved ortholog pocket with close cut site; HDR installs the exact patient allele (expect lower efficiency than BE/PE).' };
+  }
+  if ((id < 45 || !conserved) && cdsLengthBp > 0 && cdsLengthBp <= 4000) {
+    return { strategy: 'Humanize (WT vs. Mutant mRNA / cDNA Rescue)', tone: 'warn', reason: `Low overall identity (${id}%) or non-conserved residue — knock out endogenous gene and express human WT vs. patient-mutant cDNA/mRNA (in pCS2+ SP6 or knock-in cassette).` };
+  }
+  if (hasOhnolog) {
+    return { strategy: 'Dual-Ohnolog KO + Human/ZF Rescue', tone: 'info', reason: 'Teleost 1:2 duplication risks compensation; target both ohnologs (ideally with a shared single guide if available) and rescue with WT vs. mutant mRNA.' };
+  }
+  return { strategy: 'F0 KO + WT/Mutant mRNA Rescue', tone: 'info', reason: 'When direct NGG knock-in is unreachable, F0 KO plus Cas9-resistant wobble WT vs. mutant mRNA rescue is the fastest functional test.' };
+}
+
+export function computeMaternalZygoticStrategy(daniocell = null, exprCalls = []) {
+  const stages = [
+    ...(daniocell?.stages || []).map((s) => `${s.stage || ''} ${s.tpm ?? s.mean ?? ''}`),
+    ...(Array.isArray(exprCalls) ? exprCalls.map((c) => `${c.stage || ''} ${c.level || ''}`) : []),
+  ].join(' ').toLowerCase();
+  const earlyRe = /zygote|1-cell|2-cell|4-cell|8-cell|cleavage|blastula|sphere|dome|0\.?5?\s*hpf|1\s*hpf|2\s*hpf|3\s*hpf|4\s*hpf/;
+  const hasMaternal = earlyRe.test(stages);
+  if (hasMaternal) {
+    return {
+      maternalRisk: 'Elevated',
+      tone: 'warn',
+      recommendation: 'Early zygote/cleavage/blastula signal detected — maternal mRNA/protein may mask zygotic F0/KO phenotypes during 0–24 hpf. Plan maternal-zygotic (MZ) mutants via homozygous female incross (if viable), germline replacement (if zygotic-lethal), or pair F0 KO with translation-blocking MO (with standard Eisen & Smith p53/rescue controls).',
+    };
+  }
+  return {
+    maternalRisk: 'Standard / Unknown',
+    tone: 'neutral',
+    recommendation: 'No prominent maternal-stage signal flagged in loaded expression summaries. Standard zygotic F0 KO + rescue is appropriate unless early phenotypes appear unexpectedly mild.',
+  };
+}
+
+

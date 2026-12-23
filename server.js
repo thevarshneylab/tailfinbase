@@ -4903,6 +4903,72 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Single-guide dual-ohnolog targeting scanner (local GRCz12tu CDS)
+  if (url.pathname === '/api/dual-ohnolog-guides') {
+    const a = (url.searchParams.get('a') || '').trim();
+    const b = (url.searchParams.get('b') || '').trim();
+    if (!a || !b) return sendJSON(res, 400, { error: 'Missing required `a` and `b` zebrafish ohnolog symbols.' });
+    try {
+      const [recA, recB] = await Promise.all([loadLocalZfCds(a), loadLocalZfCds(b)]);
+      if (!recA || !recB) {
+        return sendJSON(res, 404, { error: `Local GRCz12tu CDS missing for ${!recA ? a : ''}${!recA && !recB ? ' and ' : ''}${!recB ? b : ''}.` });
+      }
+      const extractGuides = (cds) => {
+        const map = new Map();
+        const len = cds.length;
+        for (let i = 20; i <= len - 3; i++) {
+          if (cds[i + 1] === 'G' && cds[i + 2] === 'G') {
+            const sp = cds.slice(i - 20, i);
+            if (!map.has(sp)) map.set(sp, { spacer: sp, pam: cds.slice(i, i + 3), strand: '+', pos: i - 20, pct: Math.round(((i - 20) / len) * 100) });
+          }
+        }
+        for (let i = 0; i <= len - 23; i++) {
+          if (cds[i] === 'C' && cds[i + 1] === 'C') {
+            const sp = revComp(cds.slice(i + 3, i + 23));
+            if (!map.has(sp)) map.set(sp, { spacer: sp, pam: revComp(cds.slice(i, i + 3)), strand: '-', pos: i, pct: Math.round((i / len) * 100) });
+          }
+        }
+        return map;
+      };
+      const mapA = extractGuides(recA.cds);
+      const mapB = extractGuides(recB.cds);
+      const shared = [];
+      for (const [sp, ga] of mapA.entries()) {
+        const gb = mapB.get(sp);
+        if (!gb) continue;
+        const gc = Math.round((([...sp].filter((c) => c === 'G' || c === 'C').length) / 20) * 100);
+        const hasPolyT = sp.includes('TTTT');
+        const score = Math.round(100 - Math.abs(gc - 55) * 0.8 - (ga.pct + gb.pct) * 0.25 - (hasPolyT ? 25 : 0));
+        shared.push({
+          spacer: sp,
+          pamA: ga.pam,
+          pamB: gb.pam,
+          strandA: ga.strand,
+          strandB: gb.strand,
+          posA: ga.pos,
+          posB: gb.pos,
+          pctA: ga.pct,
+          pctB: gb.pct,
+          gcPct: gc,
+          hasPolyT,
+          score,
+        });
+      }
+      shared.sort((x, y) => y.score - x.score);
+      return sendJSON(res, 200, {
+        a: { symbol: recA.symbol, txId: recA.txId, chrom: recA.chrom, cdsBp: recA.cds.length },
+        b: { symbol: recB.symbol, txId: recB.txId, chrom: recB.chrom, cdsBp: recB.cds.length },
+        sharedCount: shared.length,
+        guides: shared.slice(0, 12),
+        note: shared.length
+          ? `${shared.length} exact 20-nt+NGG spacer(s) target both ${recA.symbol} and ${recB.symbol} — a single sgRNA may eliminate an entire microinjection arm.`
+          : `No exact shared 20-nt+NGG coding spacer found between ${recA.symbol} and ${recB.symbol} — co-inject separate guides for each ohnolog.`,
+      });
+    } catch (err) {
+      return sendJSON(res, 502, { error: err.message || 'Dual-ohnolog guide scan failed' });
+    }
+  }
+
   // Variant-in-model PubMed literature matcher
   if (url.pathname === '/api/variant-lit') {
     const gene = (url.searchParams.get('gene') || '').trim();

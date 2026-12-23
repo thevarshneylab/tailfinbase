@@ -17,6 +17,8 @@ import {
   classifyVariantInput, DEFAULT_SUITABILITY_WEIGHTS, SUITABILITY_CALIBRATION_BENCHMARK,
   computeFallbackOrganisms, crossRefAllelesWithLit,
   computeSingleGeneHpoConcordance, buildPhenopacketJson, parsePhenopacketJson,
+  computeTractabilityScore, mapHpoToConcreteAssays, computeScreenabilityScore,
+  computeHumanizeVsKnockIn, computeMaternalZygoticStrategy,
   clinSigTone, formatMarkdownReport,
 } from './utils.js';
 import {
@@ -72,6 +74,9 @@ const state = {
   pcs2: null,
   pcs2Key: '',
   pcs2Loading: false,
+  dualOhnologData: null,
+  dualOhnologKey: '',
+  dualOhnologLoading: false,
   exonContext: null,
   exonContextKey: '',
   exonContextLoading: false,
@@ -345,6 +350,7 @@ function applyLoadedGene(json, q, variant, zfPreferred, mmPreferred) {
   ensureMouseDev();
   ensureF0Guides();
   ensurePcs2Primers();
+  ensureDualOhnologGuides();
   ensureGenotyping();
 }
 
@@ -587,6 +593,61 @@ async function ensurePcs2Primers() {
       });
     }
   }
+}
+
+async function ensureDualOhnologGuides() {
+  const zfs = state.data?.zebrafishOrthologs || [];
+  if (zfs.length < 2) { state.dualOhnologData = null; state.dualOhnologKey = ''; return; }
+  const a = zfs[0]?.symbol || '';
+  const b = zfs[1]?.symbol || '';
+  if (!a || !b) { state.dualOhnologData = null; state.dualOhnologKey = ''; return; }
+  const key = `${a}:${b}`;
+  if (state.dualOhnologKey === key && !state.dualOhnologLoading) return;
+  state.dualOhnologKey = key;
+  state.dualOhnologLoading = true;
+  state.dualOhnologData = null;
+  try {
+    const res = await fetch(`/api/dual-ohnolog-guides?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = await res.json();
+    if (state.dualOhnologKey === key) state.dualOhnologData = j;
+  } catch {
+    if (state.dualOhnologKey === key) state.dualOhnologData = null;
+  } finally {
+    if (state.dualOhnologKey === key) {
+      state.dualOhnologLoading = false;
+      const slot = document.getElementById('dual-ohnolog-slot');
+      if (slot) slot.innerHTML = renderDualOhnologInner();
+    }
+  }
+}
+
+function renderDualOhnologInner() {
+  if (state.dualOhnologLoading) return `<div style="font-size:11px;color:var(--muted);">Scanning local GRCz12tu CDS for shared spacers…</div>`;
+  const dd = state.dualOhnologData;
+  if (!dd) return `<div style="font-size:11px;color:var(--muted);">No local CDS pair scan available for these ohnologs.</div>`;
+  if (!dd.sharedCount) {
+    return `<div style="font-size:11px;color:var(--ink-2);">${esc(dd.note)}</div>`;
+  }
+  return `
+    <div style="font-size:11px;color:var(--emerald);font-weight:600;margin-bottom:5px;">${esc(dd.note)}</div>
+    <div class="table-wrap">
+      <table class="data-table" style="font-size:10.5px;">
+        <thead><tr><th>Shared 20-nt Spacer</th><th>${esc(dd.a.symbol)}</th><th>${esc(dd.b.symbol)}</th><th>GC%</th><th></th></tr></thead>
+        <tbody>
+          ${(dd.guides || []).slice(0, 4).map((g) => `
+            <tr>
+              <td class="mono">${esc(g.spacer)}</td>
+              <td class="mono">${g.pctA}% (${esc(g.pamA)})</td>
+              <td class="mono">${g.pctB}% (${esc(g.pamB)})</td>
+              <td class="mono">${g.gcPct}%${g.hasPolyT ? ' <span style="color:var(--crimson);">TTTT</span>' : ''}</td>
+              <td><button type="button" class="btn btn-sm" style="padding:0 5px;font-size:9px;" data-copy-text="${esc(g.spacer)}">Copy</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 async function ensureGenotyping() {
@@ -3733,6 +3794,91 @@ function renderDevTimingSliderPanel() {
 }
 
 // ─── Main Report Renderer ───
+function renderWave1Panel() {
+  const d = state.data;
+  if (!d) return '';
+  const z = d.selectedZebrafish;
+  const zAln = getAlignmentFor(z);
+  const zfs = d.zebrafishOrthologs || [];
+  const hasOhnolog = zfs.length >= 2;
+  const assays = mapHpoToConcreteAssays(state.patientPhenoRaw, d);
+  const screen = computeScreenabilityScore(assays, Boolean(z?.daniocell), hasOhnolog);
+  const hvki = computeHumanizeVsKnockIn({
+    percId: Number(z?.orthology?.percId || 0),
+    hasOhnolog,
+    conserved: zAln?.verdict === 'conserved',
+    knockInTier: state.knockInData?.zebrafish?.tier || '',
+    cdsLengthBp: state.pcs2?.cdsLengthBp || 0,
+  });
+  const mz = computeMaternalZygoticStrategy(z?.daniocell, z?.expression?.calls || []);
+
+  return `
+    <section class="panel" style="margin-top:12px;">
+      <div class="panel-head">
+        <div class="panel-title-wrap">
+          <h2 class="panel-title">Assay Mapping, Screenability &amp; Strategy Routing</h2>
+          <span class="panel-sub">HPO → concrete zebrafish assays · 96-well screenability · Humanize vs. knock-in · Maternal-zygotic${hasOhnolog ? ' · Dual-ohnolog single-guide' : ''}</span>
+        </div>
+        <span class="pill ${screen.score >= 75 ? 'pill-good' : screen.score >= 50 ? 'pill-info' : 'pill-neutral'}" style="font-size:10.5px;">Screenability: ${screen.score}/100 (${esc(screen.tier)})</span>
+      </div>
+      <div class="panel-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px;">
+          <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <strong style="font-size:12px;">Humanize vs. Knock-In</strong>
+              <span class="pill pill-${esc(hvki.tone)}" style="font-size:9.5px;">${esc(hvki.strategy)}</span>
+            </div>
+            <div style="font-size:11px;color:var(--ink-2);">${esc(hvki.reason)}</div>
+          </div>
+          <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <strong style="font-size:12px;">Maternal–Zygotic (MZ) Check</strong>
+              <span class="pill pill-${esc(mz.tone)}" style="font-size:9.5px;">${esc(mz.maternalRisk)}</span>
+            </div>
+            <div style="font-size:11px;color:var(--ink-2);">${esc(mz.recommendation)}</div>
+          </div>
+          <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <strong style="font-size:12px;">Drug-Screen Readiness</strong>
+              <span class="pill ${screen.score >= 75 ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${screen.score}/100</span>
+            </div>
+            <div style="font-size:11px;color:var(--ink-2);">${esc(screen.rationale)}</div>
+          </div>
+        </div>
+
+        ${hasOhnolog ? `
+          <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);margin-bottom:10px;">
+            <strong style="font-size:12px;display:block;margin-bottom:5px;">Single-Guide Dual-Ohnolog Targeting (${esc(zfs[0]?.symbol)} + ${esc(zfs[1]?.symbol)})</strong>
+            <div id="dual-ohnolog-slot">${renderDualOhnologInner()}</div>
+          </div>` : ''}
+
+        <div>
+          <strong style="font-size:12px;display:block;margin-bottom:6px;">HPO → Concrete Zebrafish Assays (${assays.length} mapped)</strong>
+          ${assays.length ? `
+            <div class="table-wrap">
+              <table class="data-table" style="font-size:11.5px;">
+                <thead><tr><th>Domain</th><th>Assay</th><th>Stage</th><th>Primary Readout</th><th>Throughput</th><th>Protocol Ref</th></tr></thead>
+                <tbody>
+                  ${assays.map((a) => `
+                    <tr>
+                      <td><strong>${esc(a.domain)}</strong></td>
+                      <td>${esc(a.assay)}</td>
+                      <td class="mono" style="white-space:nowrap;">${esc(a.stage)}</td>
+                      <td style="font-size:11px;">${esc(a.readout)}</td>
+                      <td><span class="pill ${a.plateReadable ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${esc(a.throughput)}</span></td>
+                      <td style="font-size:10.5px;color:var(--muted);">${esc(a.protocol)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div style="font-size:11.5px;color:var(--muted);">No curated assay matched yet — enter patient phenotypes above (e.g. <code>seizure</code>, <code>hearing</code>, <code>cardiomyopathy</code>, <code>retinal</code>, <code>ataxia</code>, <code>craniofacial</code>) to map directly to named zebrafish assays.</div>`}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderGapFillInsightsPanel() {
   const d = state.data;
   if (!d) return '';
@@ -3865,6 +4011,7 @@ function renderReport() {
       ${renderClinvarConservationPanel()}
       ${renderFunctionalAnalysisPanel()}
       ${renderGapFillInsightsPanel()}
+      ${renderWave1Panel()}
       ${renderOhnologDiffPanel()}
       ${renderGeneFamilyPanel()}
       ${renderHumanDiseaseSummaryPanel(true)}
@@ -4428,7 +4575,11 @@ function openBatchView() {
 function renderBatchView() {
   const el = $('batch-view');
   if (!el) return;
-  const rows = [...state.batchRows];
+  const rows = state.batchRows.map((r) => {
+    if (r.error) return r;
+    const t = computeTractabilityScore(r);
+    return { ...r, tractabilityScore: t.score, tractabilityTier: t.timelineTier, tractabilityFactors: t.factors };
+  });
   const { key, dir } = state.batchSort;
   rows.sort((a, b) => {
     const av = a[key] ?? (dir > 0 ? Infinity : -Infinity);
@@ -4445,7 +4596,7 @@ function renderBatchView() {
       <div class="panel-head">
         <div class="panel-title-wrap">
           <h1 class="panel-title" style="font-size:18px;">Batch Gene-List Candidate Triage</h1>
-          <span class="panel-sub">Compare up to 35 candidate genes side-by-side across Zebrafish &amp; Mouse for exome / GeneMatcher prioritization. <strong>No patient identifiers (PHI) stored.</strong></span>
+          <span class="panel-sub">Compare up to 35 candidate genes side-by-side by <strong>Tractability (cost/time to prove)</strong>, Zebrafish &amp; Mouse suitability. <strong>No patient identifiers (PHI) stored.</strong></span>
         </div>
         <button type="button" id="batch-back-btn" class="btn btn-sm">← Back</button>
       </div>
@@ -4516,6 +4667,7 @@ function renderBatchView() {
             <thead>
               <tr>
                 <th class="sort-th" data-sort="symbol">Gene${sortArrow('symbol')}</th>
+                <th class="sort-th" data-sort="tractabilityScore" title="Rank by cost &amp; time to functionally prove (orthogonal to pathogenicity)">Tractability${sortArrow('tractabilityScore')}</th>
                 <th class="sort-th" data-sort="pLI">pLI / LOEUF${sortArrow('pLI')}</th>
                 <th class="sort-th" data-sort="zfId">Fish %ID${sortArrow('zfId')}</th>
                 <th class="sort-th" data-sort="zfAlleles">ZFIN (A/P)${sortArrow('zfAlleles')}</th>
@@ -4529,12 +4681,16 @@ function renderBatchView() {
             </thead>
             <tbody>
               ${rows.map((r) => r.error ? `
-                <tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td><td colspan="9" style="color:var(--crimson);font-size:12px;">${esc(r.error)}</td></tr>
+                <tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td><td colspan="10" style="color:var(--crimson);font-size:12px;">${esc(r.error)}</td></tr>
               ` : `
                 <tr class="clickable" data-batch-open="${esc(r.symbol)}">
                   <td>
                     <div class="mono" style="font-weight:700;color:var(--accent);">${esc(r.symbol)}</div>
                     ${r.omimGeneId ? `<div class="mono" style="font-size:10.5px;color:var(--muted);">OMIM:${esc(r.omimGeneId)}</div>` : ''}
+                  </td>
+                  <td title="${esc((r.tractabilityFactors || []).join(' · '))}" style="white-space:nowrap;">
+                    <strong class="mono" style="color:${r.tractabilityScore >= 75 ? 'var(--emerald)' : r.tractabilityScore >= 55 ? 'var(--accent)' : 'var(--amber)'};">${r.tractabilityScore}</strong>
+                    <div style="font-size:9.5px;color:var(--muted);">${esc(r.tractabilityTier || '')}</div>
                   </td>
                   <td class="mono" style="font-size:11.5px;white-space:nowrap;">${r.pLI != null ? r.pLI.toFixed(2) : '—'} <span style="color:var(--muted);">/ ${r.loeuf != null ? r.loeuf.toFixed(2) : '—'}</span></td>
                   <td class="mono" style="font-size:12px;white-space:nowrap;">${r.zfId != null ? `${r.zfId}%` : '—'}${r.zfMult > 1 ? ` <span class="pill pill-warn" style="font-size:9.5px;">1:${r.zfMult}</span>` : ''}</td>
