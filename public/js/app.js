@@ -4365,30 +4365,37 @@ function renderReport() {
 function bindReportEvents() {
   const root = $('report-root');
 
+  const rerenderKeepScroll = () => {
+    const y = window.scrollY;
+    renderReport();
+    window.scrollTo({ top: y, behavior: 'instant' });
+    requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+  };
+
   root.querySelectorAll('[data-af3d-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.af3dOpen = btn.dataset.af3dToggle === '1';
-      renderReport();
+      rerenderKeepScroll();
     });
   });
   root.querySelectorAll('[data-af3d-color]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.af3dColorMode = btn.dataset.af3dColor;
       state.af3dSuperpose = false;
-      renderReport();
+      rerenderKeepScroll();
     });
   });
   root.querySelectorAll('[data-af3d-superpose]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.af3dSuperpose = !state.af3dSuperpose;
       state.af3dRmsd = null;
-      renderReport();
+      rerenderKeepScroll();
     });
   });
   root.querySelectorAll('[data-af3d-overlay]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.af3dShowOverlay = !state.af3dShowOverlay;
-      renderReport();
+      rerenderKeepScroll();
     });
   });
   root.querySelectorAll('[data-af3d-spin]').forEach((btn) => {
