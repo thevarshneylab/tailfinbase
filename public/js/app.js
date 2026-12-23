@@ -2524,7 +2524,7 @@ function renderAlphaFoldPanel(allow3D = false) {
             <button type="button" class="chip-btn ${state.af3dSpin ? 'active' : ''}" data-af3d-spin="1">Spin</button>
             ${selPos ? `<button type="button" class="btn btn-sm" data-af3d-zoom="1">Zoom Variant</button>` : ''}
             <button type="button" class="btn btn-sm" data-af3d-toggle="0">Hide 3D</button>
-          ` : `<button type="button" class="btn btn-primary btn-sm" data-af3d-toggle="1">Load Interactive 3D Viewer</button>`}
+          ` : `<button type="button" class="btn" data-af3d-toggle="1" style="padding:8px 16px;font-size:13px;font-weight:700;background:#4f46e5;color:#ffffff;border-color:#4338ca;box-shadow:0 2px 6px rgba(79,70,229,0.32);">Load Interactive 3D Viewer</button>`}
         </div>
       </div>
       ${state.af3dOpen ? `
@@ -2548,7 +2548,7 @@ function renderAlphaFoldPanel(allow3D = false) {
           <h2 class="panel-title">AlphaFold 3D Structural Confidence (pLDDT)</h2>
           <span class="panel-sub">High pLDDT (&gt;70) indicates folded domains where missense variants are more likely disruptive</span>
         </div>
-        ${!allow3D && humanAf ? `<button type="button" class="btn btn-sm" data-goto-tab="variant">Open 3D Viewer →</button>` : ''}
+        ${!allow3D && humanAf ? `<button type="button" class="btn" data-open-af3d="1" style="padding:8px 16px;font-size:13px;font-weight:700;background:#4f46e5;color:#ffffff;border-color:#4338ca;box-shadow:0 2px 6px rgba(79,70,229,0.32);">Open 3D Viewer →</button>` : ''}
       </div>
       <div class="panel-body">
         <div class="af-grid">
@@ -4599,6 +4599,17 @@ function bindReportEvents() {
       state.activeTab = btn.dataset.gotoTab;
       renderReport();
       window.scrollTo({ top: 180, behavior: 'smooth' });
+    });
+  });
+
+  root.querySelectorAll('[data-open-af3d]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeTab = 'variant';
+      state.af3dOpen = true;
+      renderReport();
+      requestAnimationFrame(() => {
+        root.querySelector('.af3d-shell')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
     });
   });
 
