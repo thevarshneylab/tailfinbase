@@ -337,7 +337,13 @@ function applyLoadedGene(json, q, variant, zfPreferred, mmPreferred) {
   $('loading-state').classList.add('hidden');
   $('error-state').classList.add('hidden');
   state.pdbProx = null;
+  state.f0Guides = null; state.f0GuidesKey = ''; state.f0GuidesError = null;
+  state.pcs2 = null; state.pcs2Key = ''; state.pcs2Error = null;
+  state.dualOhnologData = null; state.dualOhnologKey = '';
   syncURL();
+  ensureF0Guides();
+  ensurePcs2Primers();
+  ensureDualOhnologGuides();
   renderReport();
   ensureVariantScores();
   ensureMicroMSA();
@@ -348,9 +354,6 @@ function applyLoadedGene(json, q, variant, zfPreferred, mmPreferred) {
   ensureVariantLit();
   ensureGeneFamily();
   ensureMouseDev();
-  ensureF0Guides();
-  ensurePcs2Primers();
-  ensureDualOhnologGuides();
   ensureGenotyping();
 }
 

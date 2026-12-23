@@ -5380,7 +5380,7 @@ const server = http.createServer(async (req, res) => {
     const compressible = /\.(js|css|html|svg|json|txt)$/i.test(ext);
     const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': /\.(svg|png|ico|woff2?)$/i.test(ext) ? 'public, max-age=86400' : 'public, max-age=300',
+      'Cache-Control': /\.(svg|png|ico|woff2?)$/i.test(ext) ? 'public, max-age=86400' : 'no-cache',
     };
     if (compressible) sendCompressed(res, 200, headers, content);
     else {
