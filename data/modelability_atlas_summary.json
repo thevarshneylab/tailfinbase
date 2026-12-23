@@ -1,0 +1,197 @@
+{
+  "builtAt": "2026-12-23T15:19:38Z",
+  "elapsedSec": 58.0,
+  "totalVariantsScanned": 3629364,
+  "totalGenes": 18644,
+  "headline": "Of 2,166,173 ClinVar missense VUS, 80.31% are exactly conserved in mouse (GRCm39) and 49.32% in zebrafish (GRCz12tu); 48.76% (1,056,142) are conserved in zebrafish WITH an SpCas9 NGG/CCN PAM within \u00b120 nt in coding DNA, and 30.96% (670,733) additionally sit in a clean 1:1:1 ortholog. Among P/LP missense variants (57,946), 86.0% are conserved + PAM-reachable in zebrafish.",
+  "note": "PAM reachability is measured strictly on canonical GRCz12tu coding sequences (\u00b120 nt of target codon nt1; intronic flanks may add additional PAM sites near splice boundaries).",
+  "subsets": {
+    "missense_vus": {
+      "total": 2166173,
+      "mm_exact_n": 1739688,
+      "mm_exact_pct": 80.31,
+      "zf_exact_n": 1068384,
+      "zf_exact_pct": 49.32,
+      "both_exact_n": 988626,
+      "both_exact_pct": 45.64,
+      "zf_tractable_pam20_n": 1056142,
+      "zf_tractable_pam20_pct": 48.76,
+      "zf_strict_1to1_n": 675881,
+      "zf_strict_1to1_pct": 31.2,
+      "zf_strict_1to1_pam20_n": 670733,
+      "zf_strict_1to1_pam20_pct": 30.96,
+      "zf_exact_ohnolog_n": 263312,
+      "zf_exact_ohnolog_pct": 12.16,
+      "zf_exact_lof_intol_n": 398225,
+      "zf_exact_lof_intol_pct": 18.38
+    },
+    "missense_plp": {
+      "total": 57946,
+      "mm_exact_n": 56422,
+      "mm_exact_pct": 97.37,
+      "zf_exact_n": 50274,
+      "zf_exact_pct": 86.76,
+      "both_exact_n": 49662,
+      "both_exact_pct": 85.7,
+      "zf_tractable_pam20_n": 49832,
+      "zf_tractable_pam20_pct": 86.0,
+      "zf_strict_1to1_n": 29427,
+      "zf_strict_1to1_pct": 50.78,
+      "zf_strict_1to1_pam20_n": 29224,
+      "zf_strict_1to1_pam20_pct": 50.43,
+      "zf_exact_ohnolog_n": 14207,
+      "zf_exact_ohnolog_pct": 24.52,
+      "zf_exact_lof_intol_n": 20818,
+      "zf_exact_lof_intol_pct": 35.93
+    },
+    "missense_blb": {
+      "total": 129787,
+      "mm_exact_n": 70137,
+      "mm_exact_pct": 54.04,
+      "zf_exact_n": 37594,
+      "zf_exact_pct": 28.97,
+      "both_exact_n": 28920,
+      "both_exact_pct": 22.28,
+      "zf_tractable_pam20_n": 37102,
+      "zf_tractable_pam20_pct": 28.59,
+      "zf_strict_1to1_n": 22026,
+      "zf_strict_1to1_pct": 16.97,
+      "zf_strict_1to1_pam20_n": 21827,
+      "zf_strict_1to1_pam20_pct": 16.82,
+      "zf_exact_ohnolog_n": 9980,
+      "zf_exact_ohnolog_pct": 7.69,
+      "zf_exact_lof_intol_n": 16196,
+      "zf_exact_lof_intol_pct": 12.48
+    },
+    "missense_all": {
+      "total": 2566279,
+      "mm_exact_n": 2034149,
+      "mm_exact_pct": 79.26,
+      "zf_exact_n": 1266037,
+      "zf_exact_pct": 49.33,
+      "both_exact_n": 1168412,
+      "both_exact_pct": 45.53,
+      "zf_tractable_pam20_n": 1251627,
+      "zf_tractable_pam20_pct": 48.77,
+      "zf_strict_1to1_n": 794163,
+      "zf_strict_1to1_pct": 30.95,
+      "zf_strict_1to1_pam20_n": 788118,
+      "zf_strict_1to1_pam20_pct": 30.71,
+      "zf_exact_ohnolog_n": 315664,
+      "zf_exact_ohnolog_pct": 12.3,
+      "zf_exact_lof_intol_n": 476127,
+      "zf_exact_lof_intol_pct": 18.55
+    },
+    "all_coding": {
+      "total": 3629364,
+      "mm_exact_n": 2931113,
+      "mm_exact_pct": 80.76,
+      "zf_exact_n": 1868962,
+      "zf_exact_pct": 51.5,
+      "both_exact_n": 1734877,
+      "both_exact_pct": 47.8,
+      "zf_tractable_pam20_n": 1847892,
+      "zf_tractable_pam20_pct": 50.92,
+      "zf_strict_1to1_n": 1174870,
+      "zf_strict_1to1_pct": 32.37,
+      "zf_strict_1to1_pam20_n": 1165819,
+      "zf_strict_1to1_pam20_pct": 32.12,
+      "zf_exact_ohnolog_n": 479427,
+      "zf_exact_ohnolog_pct": 13.21,
+      "zf_exact_lof_intol_n": 715271,
+      "zf_exact_lof_intol_pct": 19.71
+    }
+  },
+  "missenseVusByOrthology": {
+    "1:1:1": {
+      "total": 1222491,
+      "zf_exact_pct": 55.29,
+      "zf_tractable_pam20_pct": 54.87
+    },
+    "1:1:2_ohnolog": {
+      "total": 478202,
+      "zf_exact_pct": 55.06,
+      "zf_tractable_pam20_pct": 54.39
+    },
+    "paralog_family": {
+      "total": 165090,
+      "zf_exact_pct": 49.0,
+      "zf_tractable_pam20_pct": 48.19
+    },
+    "mouse_only": {
+      "total": 156253,
+      "zf_exact_pct": 0.0,
+      "zf_tractable_pam20_pct": 0.0
+    },
+    "supported_other": {
+      "total": 74977,
+      "zf_exact_pct": 41.49,
+      "zf_tractable_pam20_pct": 39.44
+    },
+    "unmapped": {
+      "total": 46669,
+      "zf_exact_pct": 13.49,
+      "zf_tractable_pam20_pct": 13.23
+    },
+    "1:1:3": {
+      "total": 13903,
+      "zf_exact_pct": 50.97,
+      "zf_tractable_pam20_pct": 50.18
+    },
+    "1:1:4": {
+      "total": 4507,
+      "zf_exact_pct": 42.82,
+      "zf_tractable_pam20_pct": 41.2
+    },
+    "1:1:5": {
+      "total": 990,
+      "zf_exact_pct": 43.43,
+      "zf_tractable_pam20_pct": 42.42
+    },
+    "1:1:10": {
+      "total": 842,
+      "zf_exact_pct": 80.17,
+      "zf_tractable_pam20_pct": 0.0
+    },
+    "1:1:7": {
+      "total": 567,
+      "zf_exact_pct": 41.09,
+      "zf_tractable_pam20_pct": 40.21
+    },
+    "1:1:6": {
+      "total": 538,
+      "zf_exact_pct": 64.5,
+      "zf_tractable_pam20_pct": 63.75
+    },
+    "1:1:13": {
+      "total": 346,
+      "zf_exact_pct": 5.78,
+      "zf_tractable_pam20_pct": 5.78
+    },
+    "1:1:8": {
+      "total": 328,
+      "zf_exact_pct": 34.76,
+      "zf_tractable_pam20_pct": 33.84
+    },
+    "1:1:238": {
+      "total": 198,
+      "zf_exact_pct": 1.01,
+      "zf_tractable_pam20_pct": 1.01
+    },
+    "1:1:31": {
+      "total": 132,
+      "zf_exact_pct": 21.97,
+      "zf_tractable_pam20_pct": 0.0
+    },
+    "1:1:11": {
+      "total": 97,
+      "zf_exact_pct": 18.56,
+      "zf_tractable_pam20_pct": 18.56
+    },
+    "1:1:9": {
+      "total": 43,
+      "zf_exact_pct": 34.88,
+      "zf_tractable_pam20_pct": 34.88
+    }
+  }
+}

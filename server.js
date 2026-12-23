@@ -5062,6 +5062,31 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Precomputed Vertebrate Modelability Atlas (3.63M ClinVar variants: conservation + PAM + orthology + LoF constraint)
+  if (url.pathname === '/api/modelability-atlas') {
+    try {
+      const s = JSON.parse(await fs.readFile(path.join(__dirname, 'data', 'modelability_atlas_summary.json'), 'utf-8'));
+      return sendJSON(res, 200, s);
+    } catch {
+      return sendJSON(res, 404, { error: 'No data/modelability_atlas_summary.json found.' });
+    }
+  }
+  if (url.pathname === '/api/modelability-atlas/download') {
+    try {
+      const buf = await fs.readFile(path.join(__dirname, 'data', 'modelability_atlas_genes.csv.gz'));
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'application/gzip',
+        'Content-Disposition': 'attachment; filename="tailfinbase_vertebrate_modelability_atlas_genes.csv.gz"',
+        'Content-Length': buf.length,
+        'Cache-Control': 'public, max-age=86400',
+      });
+      return res.end(buf);
+    } catch {
+      return sendJSON(res, 404, { error: 'No data/modelability_atlas_genes.csv.gz found.' });
+    }
+  }
+
   // Offline ClinVar P/LP per-variant AA conservation lookup (151,355 missense/nonsense variants)
   if (url.pathname === '/api/clinvar-variant') {
     const gene = (url.searchParams.get('gene') || '').trim().toLowerCase();

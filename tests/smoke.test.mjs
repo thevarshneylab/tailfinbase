@@ -379,5 +379,19 @@ test('Wave 1 helpers (tractability, HPO assays, screenability, humanize/KI, MZ) 
   assert.equal(mz.maternalRisk, 'Elevated');
 });
 
+test('Wave 2 Vertebrate Modelability Atlas artifacts are intact', async () => {
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const sumPath = path.join(process.cwd(), 'data', 'modelability_atlas_summary.json');
+  const csvPath = path.join(process.cwd(), 'data', 'modelability_atlas_genes.csv.gz');
+  const summary = JSON.parse(await fs.readFile(sumPath, 'utf-8'));
+  const csvStat = await fs.stat(csvPath);
+  assert.equal(summary.totalVariantsScanned, 3629364);
+  assert.ok(summary.totalGenes > 18000);
+  assert.ok(summary.subsets.missense_vus.zf_tractable_pam20_pct > 45);
+  assert.ok(summary.subsets.missense_plp.zf_tractable_pam20_pct > 80);
+  assert.ok(csvStat.size > 100000);
+});
+
 
 

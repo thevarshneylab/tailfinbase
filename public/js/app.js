@@ -3568,6 +3568,13 @@ function renderClinvarConservationPanel() {
             </div>
           </div>
         ` : ''}
+        <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:260px;">
+            <strong>Vertebrate Modelability Atlas (3,629,364 ClinVar coding variants · 18,644 genes):</strong>
+            Of <strong>2,166,173</strong> missense VUS, <strong>80.3%</strong> are exact in mouse, <strong>49.3%</strong> in zebrafish, <strong>48.8%</strong> (1,056,142) conserved + SpCas9 NGG/CCN PAM ±20 nt in coding DNA, and <strong>31.0%</strong> (670,733) additionally in a clean 1:1:1 ortholog. Among <strong>57,946</strong> P/LP missense variants, <strong>86.0%</strong> are conserved + PAM-reachable in zebrafish.
+          </div>
+          <a class="btn btn-sm btn-primary" href="/api/modelability-atlas/download" download>Download Atlas (CSV.gz)</a>
+        </div>
         <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">
           <strong style="color:var(--ink-2);">Stocks &amp; Clinical Portals:</strong>
           <a class="btn btn-sm" href="https://zebrafish.org/search/search.php?q=${encodeURIComponent(zSym)}" target="_blank" rel="noopener">ZIRC Fish Lines ↗</a>
