@@ -418,5 +418,63 @@ test('BUDDY-inspired helpers: 3D quaternion superposition & VUS triage badges', 
   assert.equal(hi.isDiscordant, false);
 });
 
+test('5 new features: RFLP check, 3D divergence, multi-variant matrix, AI prompt, mouse GRCm39 PAM Atlas', async () => {
+  const {
+    findRflpSiteChanges,
+    computePerResidueDivergence,
+    buildMultiVariantMatrix,
+    buildStructuredAiPrompt,
+  } = await import('../public/js/utils.js');
 
+  // 1. RFLP digest check: introducing EcoRI (GAATTC) -> GAIN; destroying BamHI (GGATCC) -> LOSS
+  const wt = 'AAAAAAAAAGGATCCAAAAAAAGAAATGCAAAAAAAAA';
+  const mut = 'AAAAAAAAAGCATCCAAAAAAAGAATTCAAAAAAAAAA';
+  const rflp = findRflpSiteChanges(wt, mut);
+  assert.ok(rflp.some((c) => c.name === 'EcoRI' && c.action === 'GAIN'), `Expected EcoRI GAIN, got ${JSON.stringify(rflp)}`);
+  assert.ok(rflp.some((c) => c.name === 'BamHI' && c.action === 'LOSS'), `Expected BamHI LOSS, got ${JSON.stringify(rflp)}`);
 
+  // 2. Per-residue 3D divergence (Å)
+  const makePdb = (dx, shiftLast = 0) => Array.from({ length: 6 }, (_, i) => {
+    const x = (i * 3.8 + dx + (i === 5 ? shiftLast : 0)).toFixed(3).padStart(8, ' ');
+    const y = (0).toFixed(3).padStart(8, ' ');
+    const z = (0).toFixed(3).padStart(8, ' ');
+    const resi = String(i + 1).padStart(4, ' ');
+    return `ATOM  ${String(i + 1).padStart(5, ' ')}  CA  ALA A${resi}    ${x}${y}${z}  1.00 90.00           C`;
+  }).join('\n');
+  const divMap = computePerResidueDivergence(makePdb(0), 'AAAAAA', makePdb(0, 5.0), 'AAAAAA', null, null);
+  assert.equal(Object.keys(divMap).length, 6);
+  assert.ok(divMap[6] > 4.0, `Expected shifted residue > 4 Å, got ${divMap[6]}`);
+
+  // 3. Multi-variant comparison matrix
+  const mockData = {
+    human: {
+      symbol: 'TP53',
+      uniprot: { sequence: 'M'.repeat(300) },
+      pfamDomains: [{ name: 'P53', start: 100, end: 290 }],
+      clinvar: { items: [{ position: 175, proteinChange: 'p.R175H', significance: 'Pathogenic' }] },
+      clinvarConservation: { plpMissense: { total: 10, mmExact: 10, zfExact: 9, mmPct: 100, zfPct: 90 } },
+    },
+    selectedZebrafish: { symbol: 'tp53', alleles: { total: 1 }, phenotypes: { total: 2 } },
+    selectedMouse: { symbol: 'Trp53', alleles: { total: 3 }, phenotypes: { total: 4 } },
+    alignments: {},
+  };
+  const matrix = buildMultiVariantMatrix('p.R175H, p.R248Q, badvar', mockData);
+  assert.equal(matrix.length, 3);
+  assert.equal(matrix[0].valid, true);
+  assert.equal(matrix[0].domain, 'P53');
+  assert.equal(matrix[0].clinvarSig, 'Pathogenic');
+  assert.equal(matrix[2].valid, false);
+
+  // 4. Zero-key structured AI design prompt (standard + classroom-safe)
+  const promptStd = buildStructuredAiPrompt({ data: mockData, parsedVariant: { label: 'p.R175H' }, classroomSafe: false });
+  assert.match(promptStd, /TP53/);
+  assert.match(promptStd, /p\.R175H/);
+  const promptSafe = buildStructuredAiPrompt({ data: mockData, parsedVariant: { label: 'p.R175H' }, classroomSafe: true });
+  assert.match(promptSafe, /Classroom|Lab-Safe/i);
+
+  // 5. Mouse GRCm39 PAM column in Atlas summary JSON
+  const sumPath = path.join(process.cwd(), 'data', 'modelability_atlas_summary.json');
+  const summary = JSON.parse(await fs.readFile(sumPath, 'utf-8'));
+  assert.ok(summary.subsets.missense_vus.mm_tractable_pam20_pct > 70);
+  assert.ok(summary.subsets.missense_plp.mm_tractable_pam20_pct > 90);
+});

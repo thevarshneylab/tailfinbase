@@ -2488,5 +2488,199 @@ export function classifyClinvarTriage(v, queriedPos = null, alphaMissenseScore =
   return { isConflicting, isVus, isHighSub, isDiscordant, discordNote };
 }
 
+// ─── Feature Batch: Zero-Key AI Prompt, RFLP Genotyping, Multi-Variant Matrix, 3D Divergence ───
+
+export const RFLP_ENZYMES = [
+  { name: 'EcoRI',   site: 'GAATTC', type: '6-cutter' },
+  { name: 'HindIII', site: 'AAGCTT', type: '6-cutter' },
+  { name: 'BamHI',   site: 'GGATCC', type: '6-cutter' },
+  { name: 'XhoI',    site: 'CTCGAG', type: '6-cutter' },
+  { name: 'XbaI',    site: 'TCTAGA', type: '6-cutter' },
+  { name: 'PstI',    site: 'CTGCAG', type: '6-cutter' },
+  { name: 'NcoI',    site: 'CCATGG', type: '6-cutter' },
+  { name: 'NheI',    site: 'GCTAGC', type: '6-cutter' },
+  { name: 'KpnI',    site: 'GGTACC', type: '6-cutter' },
+  { name: 'SalI',    site: 'GTCGAC', type: '6-cutter' },
+  { name: 'SacI',    site: 'GAGCTC', type: '6-cutter' },
+  { name: 'BstUI',   site: 'CGCG',   type: '4-cutter' },
+  { name: 'HaeIII',  site: 'GGCC',   type: '4-cutter' },
+  { name: 'MspI',    site: 'CCGG',   type: '4-cutter' },
+  { name: 'TaqI',    site: 'TCGA',   type: '4-cutter' },
+  { name: 'AluI',    site: 'AGCT',   type: '4-cutter' },
+];
+
+/**
+ * Detect cheap restriction-enzyme sites created (+ GAIN) or destroyed (− LOSS)
+ * when installing a knock-in variant (+ optional silent PAM-kill) in a WT genomic window.
+ */
+export function findRflpSiteChanges(wtSeqRaw, mutSeqRaw) {
+  const wt = String(wtSeqRaw || '').toUpperCase().replace(/[^ACGT]/g, '');
+  const mut = String(mutSeqRaw || '').toUpperCase().replace(/[^ACGT]/g, '');
+  if (wt.length < 20 || mut.length < 20) return [];
+  const count = (seq, pat) => {
+    let c = 0; let idx = 0;
+    while ((idx = seq.indexOf(pat, idx)) !== -1) { c++; idx += 1; }
+    return c;
+  };
+  const changes = [];
+  for (const enz of RFLP_ENZYMES) {
+    const wc = count(wt, enz.site);
+    const mc = count(mut, enz.site);
+    if (wc !== mc) {
+      changes.push({
+        name: enz.name,
+        site: enz.site,
+        type: enz.type,
+        action: mc > wc ? 'GAIN' : 'LOSS',
+        wtCount: wc,
+        mutCount: mc,
+        note: mc > wc
+          ? `Creates ${enz.name} (${enz.site}) in KI allele — digest cuts mutant band`
+          : `Destroys ${enz.name} (${enz.site}) in KI allele — WT band digested, KI uncut`,
+      });
+    }
+  }
+  // Prefer 6-cutters & clean 0↔1 transitions first
+  changes.sort((a, b) => {
+    const aClean = (a.wtCount === 0 || a.mutCount === 0) ? 0 : 1;
+    const bClean = (b.wtCount === 0 || b.mutCount === 0) ? 0 : 1;
+    if (aClean !== bClean) return aClean - bClean;
+    return (b.site.length - a.site.length);
+  });
+  return changes;
+}
+
+/**
+ * Compute per-residue Euclidean Cα distance (Å) from Human residues to superposed
+ * Zebrafish and/or Mouse AlphaFold structures (after Horn quaternion superposition).
+ */
+export function computePerResidueDivergence(humanPdb, alignHuman, zfRotatedPdb, zfAlignTarget, mmRotatedPdb, mmAlignTarget) {
+  const hCa = parseCaCoords(humanPdb);
+  const zCa = zfRotatedPdb ? parseCaCoords(zfRotatedPdb) : null;
+  const mCa = mmRotatedPdb ? parseCaCoords(mmRotatedPdb) : null;
+  const dist = (a, b) => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
+
+  const mapAlignDist = (alH, alT, tCa) => {
+    const out = new Map();
+    if (!alH || !alT || !tCa) return out;
+    let hPos = 0; let tPos = 0;
+    const len = Math.min(alH.length, alT.length);
+    for (let i = 0; i < len; i++) {
+      if (alH[i] !== '-') hPos++;
+      if (alT[i] !== '-') tPos++;
+      if (alH[i] !== '-' && alT[i] !== '-') {
+        const hp = hCa.get(hPos); const tp = tCa.get(tPos);
+        if (hp && tp) out.set(hPos, dist(hp, tp));
+      }
+    }
+    return out;
+  };
+
+  const dZf = mapAlignDist(alignHuman, zfAlignTarget, zCa);
+  const dMm = mapAlignDist(alignHuman, mmAlignTarget, mCa);
+  const perResi = {};
+  for (const hPos of hCa.keys()) {
+    const zVal = dZf.get(hPos);
+    const mVal = dMm.get(hPos);
+    if (zVal != null && mVal != null) perResi[hPos] = (zVal + mVal) / 2;
+    else if (zVal != null) perResi[hPos] = zVal;
+    else if (mVal != null) perResi[hPos] = mVal;
+  }
+  return perResi;
+}
+
+/**
+ * Build a side-by-side comparison matrix for 2–8 variants in the same gene.
+ */
+export function buildMultiVariantMatrix(rawList, data) {
+  const tokens = String(rawList || '')
+    .split(/[\s,;]+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  const z = data?.selectedZebrafish;
+  const m = data?.selectedMouse;
+  const cvItems = data?.human?.clinvar?.items || [];
+
+  return tokens.map((tok) => {
+    const pv = parseProteinVariant(tok);
+    if (!pv || !pv.pos) return { raw: tok, valid: false, label: tok };
+    const zAln = z?.alignment ? analyzeAlignmentAt(z.alignment.alignHuman, z.alignment.alignTarget, pv.pos, pv.ref || '', 10, 'zebrafish') : null;
+    const mAln = m?.alignment ? analyzeAlignmentAt(m.alignment.alignHuman, m.alignment.alignTarget, pv.pos, pv.ref || '', 10, 'mouse') : null;
+    const cvHit = cvItems.find((c) => c.position === pv.pos && (!pv.alt || (c.proteinChange || '').toUpperCase().includes(pv.alt.toUpperCase())))
+      || cvItems.find((c) => c.position === pv.pos)
+      || null;
+    const domain = (data?.human?.pfamDomains || []).find((d) => pv.pos >= d.start && pv.pos <= d.end);
+    return {
+      raw: tok,
+      valid: true,
+      label: pv.label || tok,
+      pos: pv.pos,
+      ref: pv.ref,
+      alt: pv.alt,
+      domain: domain?.name || '—',
+      zfVerdict: zAln?.verdict || 'unmapped',
+      zfAa: zAln?.hit?.fRes || '—',
+      zfPos: zAln?.hit?.fPos || null,
+      zfFlank: zAln?.flankPct ?? null,
+      mmVerdict: mAln?.verdict || 'unmapped',
+      mmAa: mAln?.hit?.fRes || '—',
+      mmPos: mAln?.hit?.fPos || null,
+      mmFlank: mAln?.flankPct ?? null,
+      clinvarSig: cvHit?.significance || '—',
+      clinvarAcc: cvHit?.accession || '',
+    };
+  });
+}
+
+/**
+ * Zero-key structured AI experimental-design prompt builder (BUDDY-inspired).
+ * Packages live TailFinBase results into a ready-to-paste prompt for any LLM.
+ */
+export function buildStructuredAiPrompt({ data, parsedVariant = null, f0Guides = null, knockIn = null, pcs2 = null, mavedb = null, assays = [], classroomSafe = false } = {}) {
+  const h = data?.human || {};
+  const z = data?.selectedZebrafish;
+  const m = data?.selectedMouse;
+  const pv = parsedVariant;
+  const zAln = (pv?.pos && z?.alignment) ? analyzeAlignmentAt(z.alignment.alignHuman, z.alignment.alignTarget, pv.pos, pv.ref || '', 10, 'zebrafish') : null;
+  const mAln = (pv?.pos && m?.alignment) ? analyzeAlignmentAt(m.alignment.alignHuman, m.alignment.alignTarget, pv.pos, pv.ref || '', 10, 'mouse') : null;
+  const og = h.orthologyGroup;
+  const ratio = og?.cnt ? `${og.cnt[0]}:${og.cnt[1]}:${og.cnt[2]}` : (data?.hasOhnologDuplication ? '1:1:2 (ohnolog)' : '1:1:1');
+
+  const lines = [
+    `You are an expert clinical geneticist and vertebrate disease-modeling biologist.`,
+    `Design a rigorous, step-by-step functional validation plan using the TailFinBase data below.`,
+    classroomSafe ? `CONSTRAINT — CLASSROOM / LAB-SAFE MODE: Avoid hazardous neurotoxins, volatile solvents, or high-biosafety reagents; prefer non-invasive larval imaging, morphology, pigmentation, heartbeat, or standard safe behavioral assays.` : `CONSTRAINT — FULL RESEARCH LAB MODE: Optimize for definitive mechanistic proof (pathogenic vs. benign, LoF vs. GoF/DN).`,
+    ``,
+    `## Gene & Orthology`,
+    `- Human gene: ${h.symbol || 'UNKNOWN'} (${h.name || ''}) · gnomAD pLI: ${h.gnomad?.pLI ?? 'NA'}, LOEUF: ${h.gnomad?.oe_lof_upper ?? 'NA'}`,
+    `- 3-species group ratio (H:M:Z): ${ratio}`,
+    `- Zebrafish ortholog: ${z?.symbol || 'None'} (${z?.orthology?.percId ?? 'NA'}% ID; ${z?.alleles?.total ?? 0} ZFIN alleles, ${z?.phenotypes?.total ?? 0} phenos)`,
+    `- Mouse ortholog: ${m?.symbol || 'None'} (${m?.orthology?.percId ?? 'NA'}% ID; ${m?.alleles?.total ?? 0} MGI alleles, IMPC: ${m?.impc?.pipelineState || 'not in pipeline'})`,
+    pv ? `- Queried variant: ${pv.label || pv.raw}` : `- Queried variant: (gene-level analysis)`,
+    zAln ? `- Aligned zebrafish residue: ${zAln.hit?.fRes || '?'}${zAln.hit?.fPos || '?'} (${zAln.verdict}, ±10 aa motif ${zAln.flankPct}%)` : '',
+    mAln ? `- Aligned mouse residue: ${mAln.hit?.fRes || '?'}${mAln.hit?.fPos || '?'} (${mAln.verdict}, ±10 aa motif ${mAln.flankPct}%)` : '',
+    ``,
+    `## Existing Datasets & Prior Art`,
+    `- MaveDB / DMS: ${mavedb?.total ? `${mavedb.total} experiment(s): ${(mavedb.experiments || []).slice(0, 3).map((e) => e.title).join('; ')}` : 'None found'}`,
+    `- ClinVar conservation (local gene): ${h.clinvarConservation?.plpMissense?.total ? `${h.clinvarConservation.plpMissense.zfExact}/${h.clinvarConservation.plpMissense.total} (${h.clinvarConservation.plpMissense.zfPct}%) P/LP missense exact in ZF` : 'NA'}`,
+    ``,
+    `## Ready Reagents from TailFinBase`,
+    f0Guides?.topGuides?.[0] ? `- Top F0 sgRNA (GRCz12tu): ${f0Guides.topGuides[0].spacer} (${f0Guides.topGuides[0].pam}, Lindel ${f0Guides.topGuides[0].lindelScore ?? 'NA'})` : `- Top F0 sgRNA: NA`,
+    f0Guides?.top1Primers ? `- Flanking genotyping primers: Fwd ${f0Guides.top1Primers.fwd} (Tm ${f0Guides.top1Primers.fwd_tm}°C) / Rev ${f0Guides.top1Primers.rev} (Tm ${f0Guides.top1Primers.rev_tm}°C), ${f0Guides.top1Primers.amplicon_bp} bp` : '',
+    knockIn?.zebrafish ? `- Zebrafish knock-in verdict: ${knockIn.zebrafish.verdict}` : '',
+    pcs2 ? `- pCS2+ SP6 rescue construct: ${pcs2.selected5Prime?.name}+${pcs2.selected3Prime?.name}, ${pcs2.cdsLengthBp} bp (${pcs2.txId})` : '',
+    assays.length ? `- Mapped zebrafish assays: ${assays.map((a) => `${a.domain} (${a.assay}, ${a.stage})`).join(' | ')}` : `- Mapped zebrafish assays: None auto-matched yet`,
+    ``,
+    `## Please Output`,
+    `1. Recommended primary model (zebrafish vs. mouse vs. human iPSC/alternative) and rationale.`,
+    `2. Exact experimental arms & controls (WT, uninjected, Cas9-only, F0 KO, WT vs. mutant rescue, ohnolog handling).`,
+    `3. Primary quantitative readout(s), developmental timepoints, and expected direction of effect (LoF vs. GoF).`,
+    `4. Key pitfalls (maternal deposition, NMD/genetic compensation, off-targets, bystander edits) and mitigation steps.`,
+  ];
+  return lines.filter((l) => l !== '').join('\n');
+}
+
+
 
 

@@ -20,6 +20,7 @@ import {
   computeTractabilityScore, mapHpoToConcreteAssays, computeScreenabilityScore,
   computeHumanizeVsKnockIn, computeMaternalZygoticStrategy,
   superposePdbOntoHuman, classifyClinvarTriage,
+  findRflpSiteChanges, computePerResidueDivergence, buildMultiVariantMatrix, buildStructuredAiPrompt,
   clinSigTone, formatMarkdownReport,
 } from './utils.js';
 import {
@@ -102,8 +103,11 @@ const state = {
   af3dOpen: false,
   af3dColorMode: 'plddt',
   af3dSuperpose: false,
+  af3dDivergenceColor: false,
   af3dRmsd: null,
   af3dSpin: false,
+  aiClassroomSafe: false,
+  multiVarRaw: '',
   mavedb: null,
   mavedbKey: '',
   mavedbLoading: false,
@@ -1718,6 +1722,17 @@ function renderEditingSlot() {
                   <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9px;flex-shrink:0;" data-copy-text="${esc(k.ssODN.sequence)}">Copy</button>
                 </div>
                 <div style="font-size:9.5px;color:var(--muted);margin-top:2px;">${esc(k.ssODN.pamKillNote)}</div>
+                ${(() => {
+                  const s = k.ssODN.sequence || '';
+                  const la = Number(k.ssODN.leftArmNt ?? 0);
+                  const wtSeq = (k.ssODN.wtCodon && s.length > la + 3) ? (s.slice(0, la) + k.ssODN.wtCodon + s.slice(la + 3)) : '';
+                  const rflp = wtSeq ? findRflpSiteChanges(wtSeq, s) : [];
+                  if (!rflp.length) return `<div style="font-size:9.5px;color:var(--muted);margin-top:3px;"><strong>RFLP Digest Check:</strong> No common 4/6-cutter site gained/lost at codon (use Sanger/ICE or allele-specific PCR).</div>`;
+                  return `<div style="font-size:9.5px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                    <strong>Gel RFLP:</strong>
+                    ${rflp.slice(0, 4).map((e) => `<span class="pill ${e.action === 'GAIN' ? 'pill-good' : 'pill-warn'}" style="font-size:9px;" title="${esc(e.note)}">${e.action === 'GAIN' ? '+' : '−'} ${esc(e.name)} (${esc(e.site)})</span>`).join('')}
+                  </div>`;
+                })()}
               </div>` : ''}
           </div>
         `).join('')}
@@ -2520,6 +2535,7 @@ function renderAlphaFoldPanel(allow3D = false) {
             <button type="button" class="chip-btn ${state.af3dColorMode === 'plddt' ? 'active' : ''}" data-af3d-color="plddt">pLDDT</button>
             <button type="button" class="chip-btn ${state.af3dColorMode === 'domain' ? 'active' : ''}" data-af3d-color="domain">Domains</button>
             <button type="button" class="chip-btn ${state.af3dSuperpose ? 'active' : ''}" data-af3d-superpose="1" title="Superpose Mouse and Zebrafish AlphaFold structures onto Human via Horn quaternion Cα alignment">3-Species Overlay</button>
+            ${state.af3dSuperpose ? `<button type="button" class="chip-btn ${state.af3dDivergenceColor ? 'active' : ''}" data-af3d-divergence="1" title="Color Human residues by local Cα backbone distance (Å) to superposed Zebrafish/Mouse orthologs">Divergence (Å)</button>` : ''}
             <button type="button" class="chip-btn ${state.af3dShowOverlay ? 'active' : ''}" data-af3d-overlay="1">Hotspots &amp; Sites</button>
             <button type="button" class="chip-btn ${state.af3dSpin ? 'active' : ''}" data-af3d-spin="1">Spin</button>
             ${selPos ? `<button type="button" class="btn btn-sm" data-af3d-zoom="1">Zoom Variant</button>` : ''}
@@ -2649,30 +2665,57 @@ async function mountAlphaFold3D() {
         return (r && r.ok) ? await r.text() : null;
       };
       const [zPdb, mPdb] = await Promise.all([fetchOrthPdb(z?.alphaFold), fetchOrthPdb(m?.alphaFold)]);
+      let supZ = null;
+      let supM = null;
       if (zPdb && z?.alignment?.alignHuman && z?.alignment?.alignTarget) {
-        const supZ = superposePdbOntoHuman(pdb, zPdb, z.alignment.alignHuman, z.alignment.alignTarget);
+        supZ = superposePdbOntoHuman(pdb, zPdb, z.alignment.alignHuman, z.alignment.alignTarget);
         if (supZ) {
           const mz = viewer.addModel(supZ.rotatedPdb, 'pdb');
-          viewer.setStyle({ model: mz }, { cartoon: { color: '#059669', opacity: 0.78 } });
+          viewer.setStyle({ model: mz }, { cartoon: { color: '#059669', opacity: state.af3dDivergenceColor ? 0.25 : 0.78 } });
           rmsdInfo.zf = { rmsd: supZ.rmsd, alignedPairs: supZ.alignedPairs };
         }
       }
       if (mPdb && m?.alignment?.alignHuman && m?.alignment?.alignTarget) {
-        const supM = superposePdbOntoHuman(pdb, mPdb, m.alignment.alignHuman, m.alignment.alignTarget);
+        supM = superposePdbOntoHuman(pdb, mPdb, m.alignment.alignHuman, m.alignment.alignTarget);
         if (supM) {
           const mm = viewer.addModel(supM.rotatedPdb, 'pdb');
-          viewer.setStyle({ model: mm }, { cartoon: { color: '#d97706', opacity: 0.74 } });
+          viewer.setStyle({ model: mm }, { cartoon: { color: '#d97706', opacity: state.af3dDivergenceColor ? 0.22 : 0.74 } });
           rmsdInfo.mm = { rmsd: supM.rmsd, alignedPairs: supM.alignedPairs };
         }
+      }
+      if (state.af3dDivergenceColor && (supZ || supM)) {
+        const divMap = computePerResidueDivergence(
+          pdb,
+          z?.alignment?.alignHuman || m?.alignment?.alignHuman || '',
+          supZ?.rotatedPdb || null,
+          z?.alignment?.alignTarget || '',
+          supM?.rotatedPdb || null,
+          m?.alignment?.alignTarget || ''
+        );
+        viewer.setStyle({ model: 0 }, {
+          cartoon: {
+            colorfunc: (atom) => {
+              const d = divMap[atom.resi];
+              if (d == null) return '#94a3b8';
+              if (d <= 1.0) return '#0284c7';   // conserved pocket (<1 Å)
+              if (d <= 2.5) return '#10b981';   // closely aligned (1–2.5 Å)
+              if (d <= 4.5) return '#f59e0b';   // moderate shift (2.5–4.5 Å)
+              return '#dc2626';                  // divergent loop (>4.5 Å)
+            },
+            opacity: 0.96,
+          },
+        });
       }
       state.af3dRmsd = rmsdInfo;
       const rmsdSlot = document.getElementById('af3d-rmsd-slot');
       if (rmsdSlot) {
-        rmsdSlot.innerHTML = `
-          <span><strong style="color:#4f46e5;">● Human</strong> (${esc(state.data?.human?.symbol || '')})</span>
-          ${rmsdInfo.zf ? `<span><strong style="color:#059669;">● Zebrafish</strong> (${esc(z?.symbol || '')}) · RMSD <strong>${rmsdInfo.zf.rmsd} Å</strong> (${rmsdInfo.zf.alignedPairs} Cα)</span>` : '<span style="color:var(--muted);">ZF AlphaFold unavailable</span>'}
-          ${rmsdInfo.mm ? `<span><strong style="color:#d97706;">● Mouse</strong> (${esc(m?.symbol || '')}) · RMSD <strong>${rmsdInfo.mm.rmsd} Å</strong> (${rmsdInfo.mm.alignedPairs} Cα)</span>` : '<span style="color:var(--muted);">MM AlphaFold unavailable</span>'}
-        `;
+        rmsdSlot.innerHTML = state.af3dDivergenceColor
+          ? `<span><strong>3D Divergence (Human Cα→ZF/MM):</strong></span> <span style="color:#0284c7;font-weight:700;">● ≤1.0 Å</span> <span style="color:#10b981;font-weight:700;">● 1–2.5 Å</span> <span style="color:#f59e0b;font-weight:700;">● 2.5–4.5 Å</span> <span style="color:#dc2626;font-weight:700;">● &gt;4.5 Å</span> <span style="color:var(--muted);">● gap</span>`
+          : `
+            <span><strong style="color:#4f46e5;">● Human</strong> (${esc(state.data?.human?.symbol || '')})</span>
+            ${rmsdInfo.zf ? `<span><strong style="color:#059669;">● Zebrafish</strong> (${esc(z?.symbol || '')}) · RMSD <strong>${rmsdInfo.zf.rmsd} Å</strong> (${rmsdInfo.zf.alignedPairs} Cα)</span>` : '<span style="color:var(--muted);">ZF AlphaFold unavailable</span>'}
+            ${rmsdInfo.mm ? `<span><strong style="color:#d97706;">● Mouse</strong> (${esc(m?.symbol || '')}) · RMSD <strong>${rmsdInfo.mm.rmsd} Å</strong> (${rmsdInfo.mm.alignedPairs} Cα)</span>` : '<span style="color:var(--muted);">MM AlphaFold unavailable</span>'}
+          `;
       }
     } else if (state.af3dColorMode === 'domain') {
       const palette = ['#0b6b78', '#175cd3', '#059669', '#d97706', '#7c3aed', '#0891b2', '#be123c'];
@@ -3731,7 +3774,7 @@ function renderClinvarConservationPanel() {
         <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div style="flex:1;min-width:260px;">
             <strong>Vertebrate Modelability Atlas (3,629,364 ClinVar coding variants · 18,644 genes):</strong>
-            Of <strong>2,166,173</strong> missense VUS, <strong>80.3%</strong> are exact in mouse, <strong>49.3%</strong> in zebrafish, <strong>48.8%</strong> (1,056,142) conserved + SpCas9 NGG/CCN PAM ±20 nt in coding DNA, and <strong>31.0%</strong> (670,733) additionally in a clean 1:1:1 ortholog. Among <strong>57,946</strong> P/LP missense variants, <strong>86.0%</strong> are conserved + PAM-reachable in zebrafish.
+            Of <strong>2,166,173</strong> missense VUS, <strong>80.3%</strong> are exact in mouse (<strong>79.7%</strong> [1,726,935] with GRCm39 NGG/CCN PAM ±20 nt) and <strong>49.3%</strong> in zebrafish (<strong>48.8%</strong> [1,056,142] with GRCz12tu PAM ±20 nt; <strong>31.0%</strong> [670,733] also in a clean 1:1:1 ortholog). Among <strong>57,946</strong> P/LP missense variants, <strong>96.9%</strong> in mouse and <strong>86.0%</strong> in zebrafish are conserved + PAM-reachable.
           </div>
           <a class="btn btn-sm btn-primary" href="/api/modelability-atlas/download" download>Download Atlas (CSV.gz)</a>
         </div>
@@ -4041,6 +4084,48 @@ function renderWave1Panel() {
               </table>
             </div>
           ` : `<div style="font-size:11.5px;color:var(--muted);">No curated assay matched yet — enter patient phenotypes above (e.g. <code>seizure</code>, <code>hearing</code>, <code>cardiomyopathy</code>, <code>retinal</code>, <code>ataxia</code>, <code>craniofacial</code>) to map directly to named zebrafish assays.</div>`}
+        </div>
+
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:12px;">Zero-Key AI Design Prompt (BUDDY-style):</strong>
+            <label style="font-size:11px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="chk-ai-classroom-safe" ${state.aiClassroomSafe ? 'checked' : ''} />
+              Classroom / Lab-Safe assays only
+            </label>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-copy-ai-prompt">Copy Structured AI Design Prompt</button>
+        </div>
+
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:12px;">Multi-Variant Comparison Matrix (Compound-Het / VUS Panel)</strong>
+            <input type="text" id="multi-var-input" class="input input-mono" style="flex:1;min-width:220px;padding:4px 8px;font-size:11.5px;" placeholder="e.g. p.R175H, p.R248Q, p.R273H" value="${esc(state.multiVarRaw)}" />
+            <button type="button" class="btn btn-sm" id="btn-multi-var-run">Compare</button>
+          </div>
+          ${(() => {
+            if (!state.multiVarRaw.trim()) return `<div style="font-size:10.5px;color:var(--muted);">Enter 2–8 variants in <strong>${esc(d.human?.symbol || '')}</strong> separated by commas to compare conservation (ZF/MM), domain, and ClinVar side-by-side.</div>`;
+            const rows = buildMultiVariantMatrix(state.multiVarRaw, d);
+            const vTone = (v) => v === 'conserved' ? 'pill-good' : v === 'similar' ? 'pill-info' : v === 'divergent' ? 'pill-warn' : 'pill-neutral';
+            return `<div class="table-wrap"><table class="data-table" style="font-size:11px;">
+              <thead><tr><th>Variant</th><th>Domain</th><th>Zebrafish</th><th>ZF Motif</th><th>Mouse</th><th>MM Motif</th><th>ClinVar</th><th></th></tr></thead>
+              <tbody>
+                ${rows.map((r) => !r.valid
+                  ? `<tr><td class="mono">${esc(r.raw)}</td><td colspan="7" style="color:var(--muted);">Could not parse protein variant</td></tr>`
+                  : `<tr>
+                      <td class="mono"><strong>${esc(r.label)}</strong></td>
+                      <td style="font-size:10.5px;">${esc(r.domain)}</td>
+                      <td><span class="pill ${vTone(r.zfVerdict)}" style="font-size:9.5px;">${esc(r.zfAa)}${r.zfPos || ''} · ${esc(r.zfVerdict)}</span></td>
+                      <td class="mono">${r.zfFlank != null ? `${r.zfFlank}%` : '—'}</td>
+                      <td><span class="pill ${vTone(r.mmVerdict)}" style="font-size:9.5px;">${esc(r.mmAa)}${r.mmPos || ''} · ${esc(r.mmVerdict)}</span></td>
+                      <td class="mono">${r.mmFlank != null ? `${r.mmFlank}%` : '—'}</td>
+                      <td style="font-size:10.5px;">${esc(r.clinvarSig)}</td>
+                      <td><button type="button" class="btn btn-sm" style="font-size:9.5px;padding:1px 6px;" data-set-variant="${esc(r.label)}">Inspect →</button></td>
+                    </tr>`
+                ).join('')}
+              </tbody>
+            </table></div>`;
+          })()}
         </div>
       </div>
     </section>
@@ -4388,9 +4473,64 @@ function bindReportEvents() {
   root.querySelectorAll('[data-af3d-superpose]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.af3dSuperpose = !state.af3dSuperpose;
+      if (!state.af3dSuperpose) state.af3dDivergenceColor = false;
       state.af3dRmsd = null;
       rerenderKeepScroll();
     });
+  });
+  root.querySelectorAll('[data-af3d-divergence]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.af3dDivergenceColor = !state.af3dDivergenceColor;
+      rerenderKeepScroll();
+    });
+  });
+  root.querySelector('#chk-ai-classroom-safe')?.addEventListener('change', (e) => {
+    state.aiClassroomSafe = Boolean(e.target.checked);
+  });
+  root.querySelector('#btn-copy-ai-prompt')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (!state.data) return;
+    const prompt = buildStructuredAiPrompt({
+      data: state.data,
+      parsedVariant: state.parsedVariant,
+      f0Guides: state.f0Guides,
+      knockIn: state.knockInData,
+      pcs2: state.pcs2,
+      mavedb: state.mavedb,
+      assays: mapHpoToConcreteAssays(state.patientPhenoRaw, state.data),
+      classroomSafe: state.aiClassroomSafe,
+    });
+    try {
+      await navigator.clipboard.writeText(prompt);
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+      if (typeof toast === 'function') toast('Structured AI design prompt copied to clipboard');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = prompt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+      if (typeof toast === 'function') toast('Structured AI design prompt copied to clipboard');
+    }
+  });
+  const runMultiVar = () => {
+    const inp = root.querySelector('#multi-var-input');
+    if (!inp) return;
+    state.multiVarRaw = inp.value;
+    rerenderKeepScroll();
+  };
+  root.querySelector('#btn-multi-var-run')?.addEventListener('click', runMultiVar);
+  root.querySelector('#multi-var-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runMultiVar();
+    }
   });
   root.querySelectorAll('[data-af3d-overlay]').forEach((btn) => {
     btn.addEventListener('click', () => {

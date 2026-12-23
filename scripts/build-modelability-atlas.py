@@ -105,6 +105,49 @@ def load_zf_cds_pam_mask():
     return cds_len, pam_sites
 
 
+def load_mm_cds_pam_mask():
+    """
+    Parse NCBI RefSeq GRCm39 cds_from_genomic.fna.gz, keep longest CDS per mouse gene symbol,
+    and record sorted 0-based nt indices of NGG (+ strand) / CCN (- strand) PAMs.
+    """
+    import re
+    best_seq = {}
+    gene_re = re.compile(r'\[gene=([^\]]+)\]')
+    fna_path = pathlib.Path('/home/antigravity/clinvar-conserved-db/raw/mouse_grcm39_cds.fna.gz')
+    cur_gene = None
+    chunks = []
+    def flush():
+        if cur_gene and chunks:
+            s = ''.join(chunks).upper()
+            prev = best_seq.get(cur_gene)
+            if prev is None or len(s) > len(prev):
+                best_seq[cur_gene] = s
+    with gzip.open(fna_path, 'rt', encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('>'):
+                flush()
+                m = gene_re.search(line)
+                cur_gene = m.group(1).lower() if m else None
+                chunks = []
+            elif cur_gene:
+                chunks.append(line.strip())
+    flush()
+    pam_sites = {}
+    for gkey, seq in best_seq.items():
+        if len(seq) < 30:
+            continue
+        hits = []
+        n = len(seq)
+        for i in range(n - 2):
+            b1, b2 = seq[i + 1], seq[i + 2]
+            if b1 == 'G' and b2 == 'G':
+                hits.append(i)
+            elif seq[i] == 'C' and b1 == 'C':
+                hits.append(i)
+        pam_sites[gkey] = hits
+    return pam_sites
+
+
 def has_pam_within(hits, nt_pos, window=20):
     if not hits:
         return False
@@ -138,10 +181,15 @@ def main():
     cds_len, pam_sites = load_zf_cds_pam_mask()
     print(f'  {len(pam_sites):,} zebrafish CDS indexed ({time.time() - t0:.1f}s)')
 
+    print('Indexing GRCm39 mouse CDS PAM windows...')
+    mm_pam_sites = load_mm_cds_pam_mask()
+    print(f'  {len(mm_pam_sites):,} mouse CDS indexed ({time.time() - t0:.1f}s)')
+
     def make_bucket():
         return {
             'total': 0,
             'mm_exact': 0,
+            'mm_exact_pam20': 0,
             'zf_exact': 0,
             'both_exact': 0,
             'zf_exact_pam20': 0,
@@ -165,22 +213,23 @@ def main():
     # Per-gene aggregates for downloadable CSV
     genes = defaultdict(lambda: {
         'miss_total': 0, 'miss_vus': 0, 'miss_plp': 0,
-        'mm_exact_miss': 0, 'zf_exact_miss': 0, 'zf_pam_miss': 0,
+        'mm_exact_miss': 0, 'mm_pam_miss': 0, 'zf_exact_miss': 0, 'zf_pam_miss': 0,
         'plp_zf_exact': 0, 'plp_mm_exact': 0,
         'zf_sym': '', 'mm_sym': '',
     })
 
-    # Cache PAM check per (zf_sym, zf_pos) to keep scan blazing fast
+    # Cache PAM check per (sym, pos) to keep scan blazing fast
     pam_cache = {}
+    mm_pam_cache = {}
 
     con = sqlite3.connect(str(SQLITE_PATH))
     cur = con.cursor()
     cur.execute(
-        'SELECT gene, var_type, clin_cat, mm_sym, mm_exact, zf_sym, zf_pos, zf_exact FROM variants'
+        'SELECT gene, var_type, clin_cat, mm_sym, mm_pos, mm_exact, zf_sym, zf_pos, zf_exact FROM variants'
     )
 
     n_rows = 0
-    for gene, var_type, clin_cat, mm_sym, mm_exact, zf_sym, zf_pos, zf_exact in cur:
+    for gene, var_type, clin_cat, mm_sym, mm_pos, mm_exact, zf_sym, zf_pos, zf_exact in cur:
         n_rows += 1
         gkey = (gene or '').lower()
         oi = ortho.get(gkey)
@@ -189,6 +238,17 @@ def main():
         is_ohno = oclass == '1:1:2_ohnolog'
         gn = gnomad.get(gkey)
         is_lof_intol = bool(gn and ((gn['pLI'] is not None and gn['pLI'] >= 0.9) or (gn['loeuf'] is not None and gn['loeuf'] < 0.6)))
+
+        mm_has_pam = False
+        if mm_exact and mm_sym and mm_pos:
+            mk = mm_sym.lower()
+            mck = (mk, mm_pos)
+            mm_has_pam = mm_pam_cache.get(mck)
+            if mm_has_pam is None:
+                mhits = mm_pam_sites.get(mk)
+                mm_has_pam = has_pam_within(mhits, (mm_pos - 1) * 3, 20) if mhits else False
+                if len(mm_pam_cache) < 600000:
+                    mm_pam_cache[mck] = mm_has_pam
 
         has_pam = False
         if zf_exact and zf_sym and zf_pos:
@@ -205,6 +265,8 @@ def main():
             b['total'] += 1
             if mm_exact:
                 b['mm_exact'] += 1
+                if mm_has_pam:
+                    b['mm_exact_pam20'] += 1
             if zf_exact:
                 b['zf_exact'] += 1
                 if has_pam:
@@ -233,6 +295,8 @@ def main():
             gd['miss_total'] += 1
             if mm_exact:
                 gd['mm_exact_miss'] += 1
+                if mm_has_pam:
+                    gd['mm_pam_miss'] += 1
             if zf_exact:
                 gd['zf_exact_miss'] += 1
                 if has_pam:
@@ -270,6 +334,8 @@ def main():
             'total': t,
             'mm_exact_n': b['mm_exact'],
             'mm_exact_pct': pct(b['mm_exact'], t),
+            'mm_tractable_pam20_n': b['mm_exact_pam20'],
+            'mm_tractable_pam20_pct': pct(b['mm_exact_pam20'], t),
             'zf_exact_n': b['zf_exact'],
             'zf_exact_pct': pct(b['zf_exact'], t),
             'both_exact_n': b['both_exact'],
@@ -296,13 +362,13 @@ def main():
         'totalVariantsScanned': n_rows,
         'totalGenes': len(genes),
         'headline': (
-            f"Of {vus['total']:,} ClinVar missense VUS, {vus['mm_exact_pct']}% are exactly conserved in mouse (GRCm39) "
-            f"and {vus['zf_exact_pct']}% in zebrafish (GRCz12tu); {vus['zf_tractable_pam20_pct']}% ({vus['zf_tractable_pam20_n']:,}) "
-            f"are conserved in zebrafish WITH an SpCas9 NGG/CCN PAM within ±20 nt in coding DNA, and "
-            f"{vus['zf_strict_1to1_pam20_pct']}% ({vus['zf_strict_1to1_pam20_n']:,}) additionally sit in a clean 1:1:1 ortholog. "
-            f"Among P/LP missense variants ({plp['total']:,}), {plp['zf_tractable_pam20_pct']}% are conserved + PAM-reachable in zebrafish."
+            f"Of {vus['total']:,} ClinVar missense VUS, {vus['mm_exact_pct']}% are exactly conserved in mouse (GRCm39; "
+            f"{vus['mm_tractable_pam20_pct']}% [{vus['mm_tractable_pam20_n']:,}] with SpCas9 NGG/CCN PAM ±20 nt in coding DNA) "
+            f"and {vus['zf_exact_pct']}% in zebrafish (GRCz12tu; {vus['zf_tractable_pam20_pct']}% [{vus['zf_tractable_pam20_n']:,}] "
+            f"with PAM ±20 nt, and {vus['zf_strict_1to1_pam20_pct']}% [{vus['zf_strict_1to1_pam20_n']:,}] additionally in a clean 1:1:1 ortholog). "
+            f"Among P/LP missense variants ({plp['total']:,}), {plp['mm_tractable_pam20_pct']}% in mouse and {plp['zf_tractable_pam20_pct']}% in zebrafish are conserved + PAM-reachable."
         ),
-        'note': 'PAM reachability is measured strictly on canonical GRCz12tu coding sequences (±20 nt of target codon nt1; intronic flanks may add additional PAM sites near splice boundaries).',
+        'note': 'PAM reachability is measured apples-to-apples on canonical GRCm39 mouse and GRCz12tu zebrafish coding sequences (±20 nt of target codon nt1; intronic flanks may add additional PAM sites near splice boundaries).',
         'subsets': final_buckets,
         'missenseVusByOrthology': {
             k: {
@@ -323,7 +389,8 @@ def main():
             'gene', 'orthology_class', 'gnomad_pLI', 'gnomad_LOEUF', 'lof_intolerant',
             'zf_symbol', 'zf_cds_bp', 'mm_symbol',
             'missense_total', 'missense_vus', 'missense_plp',
-            'mm_exact_missense_pct', 'zf_exact_missense_pct', 'zf_exact_pam20_missense_pct',
+            'mm_exact_missense_pct', 'mm_exact_pam20_missense_pct',
+            'zf_exact_missense_pct', 'zf_exact_pam20_missense_pct',
             'plp_mm_exact_pct', 'plp_zf_exact_pct',
         ])
         for gene in sorted(genes.keys()):
@@ -341,6 +408,7 @@ def main():
                 gd['zf_sym'], zbp, gd['mm_sym'],
                 gd['miss_total'], gd['miss_vus'], gd['miss_plp'],
                 pct(gd['mm_exact_miss'], gd['miss_total']),
+                pct(gd['mm_pam_miss'], gd['miss_total']),
                 pct(gd['zf_exact_miss'], gd['miss_total']),
                 pct(gd['zf_pam_miss'], gd['miss_total']),
                 pct(gd['plp_mm_exact'], gd['miss_plp']),
