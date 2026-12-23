@@ -2613,9 +2613,11 @@ async function loadPrecomputedF0Guides(symbol) {
       let solved = null;
       try {
         const cdsRec = await loadLocalZfCds(rec.symbol);
-        const targetSp = recommendedPair?.guide1?.spacer || topGuides[0]?.spacer || '';
-        if (cdsRec?.cds && targetSp) {
-          solved = redesignCdsFlankingPrimers(cdsRec.cds, targetSp);
+        const targetGuide = recommendedPair?.guide1 || topGuides[0] || null;
+        const targetSp = targetGuide?.spacer || '';
+        const targetCutAa = targetGuide?.cutAa || 0;
+        if (cdsRec?.cds && (targetSp || targetCutAa)) {
+          solved = redesignCdsFlankingPrimers(cdsRec.cds, targetSp, targetCutAa);
         }
       } catch { /* fall through to warning */ }
       if (solved) {
@@ -2685,17 +2687,29 @@ async function loadLocalZfCds(symbol) {
   return { symbol: key, txId: rec.tx, chrom: rec.chr, cds: rec.s.toUpperCase(), source: 'local_GRCz12tu' };
 }
 
-function redesignCdsFlankingPrimers(cds, spacer) {
+function redesignCdsFlankingPrimers(cds, spacer, cutAa = 0) {
   const seq = String(cds || '').toUpperCase();
   const sp = String(spacer || '').toUpperCase();
-  if (seq.length < 180 || sp.length < 18) return null;
-  let cutIdx = seq.indexOf(sp);
+  if (seq.length < 180) return null;
+  let cutIdx = sp.length >= 18 ? seq.indexOf(sp) : -1;
+  let anchorMode = 'exact_spacer';
   if (cutIdx !== -1) cutIdx += Math.max(0, sp.length - 3);
-  else {
+  else if (sp.length >= 18) {
     const rc = revComp(sp);
     const ri = seq.indexOf(rc);
-    if (ri === -1) return null;
-    cutIdx = ri + 3;
+    if (ri !== -1) {
+      cutIdx = ri + 3;
+    } else if (cutAa > 0) {
+      cutIdx = Math.min(seq.length - 60, Math.max(30, cutAa * 3));
+      anchorMode = 'aa_pos_cdna';
+    } else {
+      return null;
+    }
+  } else if (cutAa > 0) {
+    cutIdx = Math.min(seq.length - 60, Math.max(30, cutAa * 3));
+    anchorMode = 'aa_pos_cdna';
+  } else {
+    return null;
   }
   const gcPct = (s) => Math.round((([...s].filter((c) => c === 'G' || c === 'C').length) / s.length) * 1000) / 10;
   const pickCands = (start, end) => {
@@ -2717,8 +2731,8 @@ function redesignCdsFlankingPrimers(cds, spacer) {
     cands.sort((a, b) => a.penalty - b.penalty);
     return cands.slice(0, 18);
   };
-  const fwdCands = pickCands(cutIdx - 220, cutIdx - 45);
-  const revCands = pickCands(cutIdx + 45, cutIdx + 220);
+  const fwdCands = pickCands(cutIdx - 220, Math.max(25, cutIdx - 20));
+  const revCands = pickCands(cutIdx + 30, cutIdx + 280);
   let best = null;
   for (const f of fwdCands) {
     for (const r of revCands) {
@@ -2744,7 +2758,8 @@ function redesignCdsFlankingPrimers(cds, spacer) {
     amplicon_bp: best.amp,
     primerQuality: 'ok',
     redesigned: true,
-    source: 'GRCz12tu_CDS_auto_redesigned',
+    anchorMode,
+    source: anchorMode === 'exact_spacer' ? 'GRCz12tu_CDS_auto_redesigned' : 'GRCz12tu_CDS_aa_anchored_cDNA',
     primerWarning: null,
   };
 }
