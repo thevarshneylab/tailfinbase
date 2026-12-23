@@ -1,0 +1,16 @@
+{
+  "name": "tailfinbase",
+  "version": "1.0.0",
+  "description": "TailFinBase — Clinical zebrafish (Danio rerio) and mouse (Mus musculus) rare variant & gene exploration platform integrating Alliance/ZFIN/MGI, IMPC, Daniocell, GTEx, HPA, AlphaFold, InterPro/Pfam, Ensembl Compara, gnomAD, OpenTargets, ClinVar, UniProt, Bgee, STRING, and PubMed.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/smoke.test.mjs",
+    "refresh-data": "node scripts/refresh-local-data.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

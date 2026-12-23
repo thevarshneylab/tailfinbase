@@ -1,0 +1,10 @@
+{
+  "source": "Zebrafish Canonical CDS (GRCz12tu, GCF_049306965.2)",
+  "version": "GRCz12tu",
+  "updatedAt": "2026-12-23T01:34:28Z",
+  "geneCount": 28479,
+  "totalNt": 49751089,
+  "shardCount": 27,
+  "rawMB": 51.5,
+  "gzMB": 13.56
+}

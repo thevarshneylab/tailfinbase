@@ -1,0 +1,119 @@
+{
+  "sources": {
+    "gnomad": {
+      "source": "gnomAD v4.1 Constraint",
+      "url": "https://gnomad.broadinstitute.org/",
+      "version": "4.1",
+      "updatedAt": "2026-12-22T13:59:30.747Z",
+      "geneCount": 18193,
+      "shardCount": 26
+    },
+    "gtex": {
+      "source": "GTEx v8 Median TPM",
+      "url": "https://gtexportal.org/",
+      "version": "v8",
+      "updatedAt": "2026-12-22T13:59:33.601Z",
+      "geneCount": 43869,
+      "shardCount": 28
+    },
+    "hpa": {
+      "source": "Human Protein Atlas",
+      "url": "https://www.proteinatlas.org/",
+      "version": "current TSV",
+      "updatedAt": "2026-12-22T13:59:39.851Z",
+      "geneCount": 20151,
+      "shardCount": 26
+    },
+    "orphanet": {
+      "source": "Orphanet / Orphadata (en_product6.xml)",
+      "url": "https://www.orphadata.com/",
+      "version": "CC-BY-4.0",
+      "updatedAt": "2026-12-22T14:00:15.161Z",
+      "geneCount": 4648,
+      "shardCount": 26
+    },
+    "orthology": {
+      "source": "Alliance Orthology (v9.0.0 Combined)",
+      "url": "https://www.alliancegenome.org/",
+      "version": "9.0.0",
+      "updatedAt": "2026-12-22T14:45:17.725Z",
+      "geneCount": 58254,
+      "shardCount": 30
+    },
+    "descriptions": {
+      "source": "Alliance Gene Descriptions (ZFIN & MGI v9.1.0)",
+      "url": "https://www.alliancegenome.org/",
+      "version": "9.1.0",
+      "updatedAt": "2026-12-22T14:45:27.461Z",
+      "geneCount": 670807,
+      "shardCount": 20
+    },
+    "f0_db": {
+      "source": "Zebrafish GRCz12tu F0 gRNA DB (Lin et al. 2025 + Lindel)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11915512/",
+      "version": "GRCz12tu (GCF_049306965.2)",
+      "updatedAt": "2026-12-22T15:37:02Z",
+      "geneCount": 28475,
+      "genesWithLindel75": 28398,
+      "shardCount": 27
+    },
+    "orthology_3sp": {
+      "source": "Curated 3-Species Human–Mouse–Zebrafish Orthology",
+      "url": "https://www.dropbox.com/scl/fi/wwa9qnsp59ustxxlk6da1/all_human_genes_simple.csv",
+      "version": "2026-12",
+      "updatedAt": "2026-12-23T01:21:25Z",
+      "geneCount": 19442,
+      "bothSupported": 15698,
+      "zfStructuralCandidateOnly": 716,
+      "mmStructuralCandidateOnly": 178,
+      "shardCount": 26
+    },
+    "orthology_groups": {
+      "source": "3-Species Gene Groups & Paralog Families (H:M:Z)",
+      "url": "https://www.dropbox.com/scl/fi/9cjtgxpivs7evsknjdytp/three_species_gene_groupscsv.csv",
+      "version": "2026-12",
+      "updatedAt": "2026-12-23T01:23:51Z",
+      "groupCount": 13477,
+      "ratio111": 9531,
+      "ratio112": 3183,
+      "paralogFamilies": 681,
+      "shardCount": 16
+    },
+    "zf_cds": {
+      "source": "Zebrafish Canonical CDS (GRCz12tu, GCF_049306965.2, gzipped)",
+      "url": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/049/306/965/GCF_049306965.2_GRCz12tu/",
+      "version": "GRCz12tu",
+      "updatedAt": "2026-12-23T01:34:28Z",
+      "geneCount": 28479,
+      "totalNt": 49751089,
+      "gzMB": 13.56,
+      "shardCount": 27
+    },
+    "clinvar_conservation": {
+      "source": "ClinVar AA Conservation Summary (MANE v1.5 ↔ GRCm39 ↔ GRCz12tu)",
+      "url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz",
+      "version": "2026-12-15",
+      "updatedAt": "2026-12-23T02:23:40Z",
+      "geneCount": 18644,
+      "verifiedVariants": 3629364,
+      "plpMissenseZfExactPct": 86.8
+    },
+    "clinvar_plp": {
+      "source": "ClinVar P/LP Missense & Nonsense Offline Index (MANE v1.5 ↔ GRCm39 ↔ GRCz12tu)",
+      "url": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz",
+      "version": "2026-12-15",
+      "updatedAt": "2026-12-23T03:46:31Z",
+      "variantCount": 151355,
+      "shardCount": 26
+    },
+    "clingen_dosage": {
+      "source": "ClinGen Dosage Sensitivity Curations (GRCh38 HI/TS)",
+      "url": "https://ftp.clinicalgenome.org/ClinGen_gene_curation_list_GRCh38.tsv",
+      "version": "2026-12-22",
+      "updatedAt": "2026-12-23T03:46:31Z",
+      "geneCount": 1554
+    }
+  },
+  "updatedAt": "2026-12-23T03:46:31Z",
+  "recommendedRefreshDays": 14
+}

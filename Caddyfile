@@ -1,0 +1,5 @@
+# Replace with your own domain pointing to your server IP (DNS A/AAAA record)
+tailfinbase.yourlab.org {
+  encode gzip zstd
+  reverse_proxy 127.0.0.1:8080
+}

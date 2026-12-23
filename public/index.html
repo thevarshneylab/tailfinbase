@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TailFinBase — Zebrafish &amp; Mouse Model Explorer</title>
+  <link rel="icon" type="image/svg+xml" href="/img/tailfinbase-logo.svg" />
+  <meta name="description" content="TailFinBase is a clinical genetics workbench for comparing human rare variants across zebrafish (Danio rerio) and mouse (Mus musculus), integrating ZFIN, MGI, IMPC, Daniocell, GTEx, HPA, AlphaFold, InterPro/Pfam, Ensembl Compara, gnomAD v4, OpenTargets, ClinVar, UniProt, Bgee, STRING, and PubMed." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/vendor/3Dmol-min.js" defer></script>
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" id="brand-home" class="brand" aria-label="Go to TailFinBase home">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="/img/tailfinbase-logo.svg" width="34" height="34" alt="" style="display:block;border-radius:9px;" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">TailFinBase</span>
+          <span class="brand-sub">Zebrafish &amp; Mouse Model Explorer</span>
+        </span>
+      </button>
+
+      <!-- Compact topbar search (visible when viewing a gene) -->
+      <form id="topbar-search-form" class="topbar-search hidden" autocomplete="off">
+        <div class="input-group">
+          <input id="topbar-gene-input" class="input" type="text" placeholder="Human, zebrafish, or mouse gene (e.g. TP53, Trp53, scn1lab)" aria-label="Search gene" />
+          <div id="topbar-suggest" class="suggest-menu" role="listbox"></div>
+        </div>
+        <input id="topbar-variant-input" class="input input-variant" type="text" placeholder="p.R175H" aria-label="Optional protein variant" />
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+
+      <div class="topbar-actions">
+        <button type="button" id="batch-toggle" class="btn" title="Batch gene list candidate triage">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Batch Triage</span>
+        </button>
+
+        <button type="button" id="share-link-btn" class="btn hidden" title="Copy shareable variant-board link with HPO & species state">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>Share</span>
+        </button>
+
+        <button type="button" id="provenance-toggle" class="btn hidden" title="Data freshness, source status & release provenance">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Sources</span>
+        </button>
+
+        <button type="button" id="api-docs-toggle" class="btn" title="REST API documentation & schema">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>API</span>
+        </button>
+
+        <button type="button" id="bookmarks-toggle" class="btn" title="Saved gene panel">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Panel</span>
+          <span id="bookmarks-count" class="badge-count">0</span>
+        </button>
+
+        <div class="dropdown">
+          <button type="button" id="export-toggle" class="btn hidden" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Export</span>
+          </button>
+          <div id="export-menu" class="dropdown-menu">
+            <button type="button" id="export-md" class="dropdown-item">Copy Summary (Markdown)</button>
+            <button type="button" id="export-citations" class="dropdown-item">Methods &amp; Citations (BibTeX/RIS)</button>
+            <button type="button" id="export-json" class="dropdown-item">Download Full JSON</button>
+            <button type="button" id="export-casenote" class="dropdown-item">Variant Board 1-Page Sheet</button>
+            <button type="button" id="export-slidedeck" class="dropdown-item">Variant Board 3-Slide Deck</button>
+            <button type="button" id="export-print" class="dropdown-item">Print Full Report</button>
+          </div>
+        </div>
+
+        <button type="button" id="theme-toggle" class="btn btn-icon" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="theme-icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Landing View -->
+  <main id="hero-view" class="hero-wrap">
+    <div class="hero-eyebrow">
+      Zebrafish (<em>Danio rerio</em>) &amp; Mouse (<em>Mus musculus</em>) Clinical Model Explorer
+    </div>
+    <h1 class="hero-title">Compare human rare variants across vertebrate models.</h1>
+    <p class="hero-desc">
+      Built for clinical geneticists and translational labs to evaluate human genes and variants side-by-side in <strong>zebrafish</strong> and <strong>mouse</strong> — combining gnomAD constraint, ClinVar, ZFIN &amp; MGI alleles/phenotypes, teleost duplication alerts, residue conservation alignments, Bgee RNA-seq expression, and interaction networks.
+    </p>
+
+    <div class="hero-search-card">
+      <form id="hero-search-form" autocomplete="off">
+        <div class="hero-search-row">
+          <div class="input-group">
+            <label for="hero-gene-input" class="field-label">Gene symbol, Ensembl, ZFIN, or MGI ID</label>
+            <input id="hero-gene-input" class="input" type="text" placeholder="e.g. TP53, SCN1A, Trp53, scn1lab, MGI:98834" required />
+            <div id="hero-suggest" class="suggest-menu" role="listbox"></div>
+          </div>
+          <div>
+            <label for="hero-variant-input" class="field-label">Human protein variant (optional)</label>
+            <input id="hero-variant-input" class="input mono" type="text" placeholder="e.g. p.R175H or p.Arg248Trp" />
+          </div>
+          <button type="submit" id="hero-submit-btn" class="btn btn-primary">Compare Models</button>
+        </div>
+      </form>
+      <div class="hero-hint">
+        Supports human (HGNC), zebrafish (ZFIN), and mouse (MGI) gene symbols, 1- or 3-letter HGVS protein changes, and automatic cross-species ortholog lookup.
+      </div>
+    </div>
+
+    <section class="examples-block" aria-label="Curated rare disease gene examples">
+      <div class="examples-title">Try a rare-disease paradigm</div>
+      <div id="example-chips" class="examples-grid"></div>
+    </section>
+
+    <section class="sources-strip" aria-label="Live integrated databases">
+      <div class="examples-title">Live aggregated public sources (zero API keys)</div>
+      <div class="sources-list">
+        <span class="source-pill">Alliance (ZFIN &amp; MGI)</span>
+        <span class="source-pill">OMIM Summaries</span>
+        <span class="source-pill">PanelApp (GEL)</span>
+        <span class="source-pill">GenCC Validity</span>
+        <span class="source-pill">Orphanet</span>
+        <span class="source-pill">IMPC (mousephenotype.org)</span>
+        <span class="source-pill">GTEx v8</span>
+        <span class="source-pill">Human Protein Atlas</span>
+        <span class="source-pill">AlphaFold 3D</span>
+        <span class="source-pill">AlphaMissense / REVEL / CADD</span>
+        <span class="source-pill">Monarch HPO</span>
+        <span class="source-pill">Reactome Pathways</span>
+        <span class="source-pill">Ensembl Compara</span>
+        <span class="source-pill">gnomAD v4</span>
+        <span class="source-pill">OpenTargets Drugs</span>
+        <span class="source-pill">NCBI ClinVar</span>
+        <span class="source-pill">UniProtKB</span>
+        <span class="source-pill">InterPro / Pfam</span>
+        <span class="source-pill">Daniocell (scRNA-Seq)</span>
+        <span class="source-pill">Bgee v2 RNA-Seq</span>
+        <span class="source-pill">STRING DB</span>
+        <span class="source-pill">NCBI PubMed</span>
+        <span class="source-pill">ClinGen / OMIM / ZIRC / JAX Links</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Active Gene Workspace -->
+  <main id="workspace-view" class="workspace hidden">
+    <div id="loading-state" class="loading-banner hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <div id="loading-title" style="font-weight: 600; font-size: 15px;">Aggregating human, zebrafish &amp; mouse genomics data…</div>
+      <div class="loading-steps">Querying MyGene, Ensembl Compara, Alliance (ZFIN &amp; MGI), OMIM/UniProt, PanelApp, Orphanet, IMPC, Daniocell, GTEx v8, HPA, AlphaFold, InterPro/Pfam, gnomAD v4, OpenTargets, ClinVar, Bgee v2, STRING &amp; PubMed</div>
+    </div>
+
+    <div id="error-state" class="error-card hidden"></div>
+    <div id="report-root" class="hidden"></div>
+  </main>
+
+  <!-- Batch Gene-List Candidate Triage View -->
+  <section id="batch-view" class="workspace hidden" aria-label="Batch gene list candidate triage"></section>
+
+  <!-- 1-Page Variant Board Case-Note Print Modal -->
+  <div id="casenote-modal" class="casenote-backdrop hidden" role="dialog" aria-modal="true" aria-label="Variant board summary sheet"></div>
+
+  <!-- Methods/Citations & API Docs Modal -->
+  <div id="utility-modal" class="casenote-backdrop hidden" role="dialog" aria-modal="true" aria-label="TailFinBase tools modal"></div>
+
+  <!-- Saved Gene Panel Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="bookmarks-drawer" class="drawer" aria-label="Saved gene panel">
+    <div class="drawer-head">
+      <div>
+        <h2 style="margin:0;font-size:15px;font-weight:700;">Saved Gene Panel</h2>
+        <div style="font-size:12px;color:var(--muted);">Quickly switch between candidate genes</div>
+      </div>
+      <button type="button" id="drawer-close" class="btn btn-icon btn-ghost" aria-label="Close panel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="bookmarks-list" class="drawer-body"></div>
+  </aside>
+
+  <!-- Data Freshness & Provenance Drawer -->
+  <aside id="provenance-drawer" class="drawer" aria-label="Data freshness and provenance">
+    <div class="drawer-head">
+      <div>
+        <h2 style="margin:0;font-size:15px;font-weight:700;">Data Freshness &amp; Provenance</h2>
+        <div style="font-size:12px;color:var(--muted);">Live API status, latency &amp; release versions</div>
+      </div>
+      <button type="button" id="provenance-close" class="btn btn-icon btn-ghost" aria-label="Close provenance drawer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="provenance-drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

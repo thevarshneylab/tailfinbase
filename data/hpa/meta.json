@@ -1,0 +1,8 @@
+{
+  "source": "Human Protein Atlas",
+  "url": "https://www.proteinatlas.org/",
+  "version": "current TSV",
+  "updatedAt": "2026-12-22T13:59:39.851Z",
+  "geneCount": 20151,
+  "shardCount": 26
+}

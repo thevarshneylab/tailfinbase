@@ -1,0 +1,10 @@
+{
+  "source": "Curated 3-Species Human\u2013Mouse\u2013Zebrafish Orthology (all_human_genes_simple.csv)",
+  "version": "2026-12",
+  "updatedAt": "2026-12-23T01:21:25Z",
+  "geneCount": 19442,
+  "bothSupported": 15698,
+  "zfStructuralCandidateOnly": 716,
+  "mmStructuralCandidateOnly": 178,
+  "shardCount": 26
+}

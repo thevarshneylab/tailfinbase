@@ -1,0 +1,12 @@
+{
+  "source": "Three-Species Human\u2013Mouse\u2013Zebrafish Gene Groups (three_species_gene_groupscsv.csv)",
+  "version": "2026-12",
+  "updatedAt": "2026-12-23T01:23:51Z",
+  "groupCount": 13477,
+  "strictOneHumanOneMouse": 12796,
+  "paralogFamilies": 681,
+  "ratio111": 9531,
+  "ratio112": 3183,
+  "groupsWithStructOnlyFish": 46,
+  "shardCount": 16
+}

@@ -1,0 +1,16 @@
+services:
+  tailfinbase:
+    build: .
+    container_name: tailfinbase
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+    volumes:
+      # Persist frozen ?snap=<id> report snapshots across container rebuilds
+      - tailfinbase_snapshots:/app/data/snapshots
+
+volumes:
+  tailfinbase_snapshots:

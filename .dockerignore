@@ -1,0 +1,9 @@
+.git
+.gitignore
+.firebaserc
+.gcloudignore
+node_modules
+*.log
+.DS_Store
+data/snapshots/*
+!data/snapshots/.gitkeep
