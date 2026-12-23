@@ -3354,30 +3354,33 @@ function renderF0GuidesInner() {
         </tbody>
       </table>
     </div>
-    ${pr ? `
-      <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div><strong>Top-1 Flanking Genotyping Primers</strong> (${pr.amplicon_bp} bp amplicon): Fwd <code>${esc(pr.fwd)}</code> (<span style="color:${pr.fwd_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.fwd_tm}°C</span>) · Rev <code>${esc(pr.rev)}</code> (<span style="color:${pr.rev_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.rev_tm}°C</span>)${pr.delta_tm != null ? ` · ΔTm ${pr.delta_tm}°C` : ''}</div>
-        ${pr.primerWarning ? `<div style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:11px;"><strong>⚠ ${esc(pr.primerWarning)}</strong></div>` : ''}
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.m13_fwd || pr.fwd)}">Copy M13F-Fwd</button>
-          <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.rev)}">Copy Rev</button>
-        </div>
-      </div>
-    ` : ''}
     ${(() => {
-      const rp = buildAmpliconRepairPreview(fg.topGuides[0], pr);
-      if (!rp) return '';
+      const primaryGuide = pair?.guide1 || fg.topGuides[0];
+      const guideTag = `${primaryGuide.cutAa != null ? `aa ${primaryGuide.cutAa}` : primaryGuide.spacer.slice(0, 8)}${primaryGuide.lindelScore != null ? `, Lindel ${primaryGuide.lindelScore}` : ''}`;
+      const rp = buildAmpliconRepairPreview(primaryGuide, pr);
       return `
-        <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.06));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-            <strong>Sanger / ICE Cut-Site Reference (Top #1 Guide${rp.lindelScore != null ? `, Lindel ${rp.lindelScore}` : ''})</strong>
-            <button type="button" class="btn btn-sm" style="font-size:9.5px;padding:1px 6px;" data-copy-text="${esc(rp.left + rp.right)}">Copy 60-bp Ref</button>
+        ${pr ? `
+          <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><strong>Flanking Genotyping Primers (${esc(guideTag)})</strong> (${pr.amplicon_bp} bp amplicon): Fwd <code>${esc(pr.fwd)}</code> (<span style="color:${pr.fwd_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.fwd_tm}°C</span>) · Rev <code>${esc(pr.rev)}</code> (<span style="color:${pr.rev_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.rev_tm}°C</span>)${pr.delta_tm != null ? ` · ΔTm ${pr.delta_tm}°C` : ''}</div>
+            ${pr.primerWarning ? `<div style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:11px;"><strong>⚠ ${esc(pr.primerWarning)}</strong></div>` : ''}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.m13_fwd || pr.fwd)}" ${pr.primerWarning ? 'disabled title="Disabled: Tm/ΔTm out of range — redesign primers"' : ''}>Copy M13F-Fwd</button>
+              <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.rev)}" ${pr.primerWarning ? 'disabled title="Disabled: Tm/ΔTm out of range — redesign primers"' : ''}>Copy Rev</button>
+            </div>
           </div>
-          <div class="mono" style="font-size:10.5px;word-break:break-all;margin-bottom:5px;">${esc(rp.left)}<span style="color:var(--crimson);font-weight:800;">▼</span>${esc(rp.right)}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;">
-            ${rp.outcomes.map((o) => `<span class="pill ${o.type === 'Frameshift' ? 'pill-good' : 'pill-warn'}" style="font-size:9.5px;" title="${esc(o.note)}">${esc(o.indel)} ${esc(o.type)}</span>`).join('')}
+        ` : ''}
+        ${rp ? `
+          <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.06));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+              <strong>Sanger / ICE Cut-Site Reference (${esc(guideTag)} · <code class="mono">${esc(primaryGuide.spacer)}</code>)</strong>
+              <button type="button" class="btn btn-sm" style="font-size:9.5px;padding:1px 6px;" data-copy-text="${esc(rp.left + rp.right)}">Copy 60-bp Ref</button>
+            </div>
+            <div class="mono" style="font-size:10.5px;word-break:break-all;margin-bottom:5px;">${esc(rp.left)}<span style="color:var(--crimson);font-weight:800;">▼</span>${esc(rp.right)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              ${rp.outcomes.map((o) => `<span class="pill ${o.type === 'Frameshift' ? 'pill-good' : 'pill-warn'}" style="font-size:9.5px;" title="${esc(o.note)}">${esc(o.indel)} ${esc(o.type)}</span>`).join('')}
+            </div>
           </div>
-        </div>
+        ` : ''}
       `;
     })()}
     <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">
@@ -3695,7 +3698,7 @@ function renderFunctionalAnalysisPanel() {
         ` : ''}
 
         <div class="table-wrap">
-          <div style="font-size:11.5px;font-weight:700;margin-bottom:4px;">F0 + Rescue Injection Matrix &amp; Power Calculator <span style="font-weight:400;color:var(--muted);">(CDS ${inj.cdsLengthBp.toLocaleString()} bp · normalized dose ${inj.mrnaPg} pg/embryo · 80% power, α=0.05, n=${inj.nPerArm} + 25% buffer = <strong>${inj.bufferedN} embryos/arm</strong>)</span></div>
+          <div id="inj-cds-label" style="font-size:11.5px;font-weight:700;margin-bottom:4px;">F0 + Rescue Injection Matrix &amp; Power Calculator <span style="font-weight:400;color:var(--muted);">(${state.pcs2?.cdsLengthBp ? `zebrafish pCS2+ CDS ${esc(state.pcs2.txId || '')}` : `human canonical est. (${esc(d.human.symbol)})`}, ${inj.cdsLengthBp.toLocaleString()} bp · normalized dose ${inj.mrnaPg} pg/embryo · 80% power, α=0.05, n=${inj.nPerArm} + 25% buffer = <strong>${inj.bufferedN} embryos/arm</strong>)</span></div>
           <table class="data-table" style="font-size:11px;">
             <thead><tr><th>Arm</th><th>Reagent</th><th>Dose / Embryo</th><th>n (buffered)</th><th>Purpose</th></tr></thead>
             <tbody>
