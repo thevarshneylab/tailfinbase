@@ -19,6 +19,7 @@ import {
   computeSingleGeneHpoConcordance, buildPhenopacketJson, parsePhenopacketJson,
   computeTractabilityScore, mapHpoToConcreteAssays, computeScreenabilityScore,
   computeHumanizeVsKnockIn, computeMaternalZygoticStrategy,
+  superposePdbOntoHuman, classifyClinvarTriage,
   clinSigTone, formatMarkdownReport,
 } from './utils.js';
 import {
@@ -100,7 +101,13 @@ const state = {
   partnerModelsLoading: false,
   af3dOpen: false,
   af3dColorMode: 'plddt',
+  af3dSuperpose: false,
+  af3dRmsd: null,
   af3dSpin: false,
+  mavedb: null,
+  mavedbKey: '',
+  mavedbLoading: false,
+  mavedbError: null,
   patientPhenoRaw: '',
   batchText: 'KARS1\nSCN1A\nTP53\nSHH\nNF1\nSOX10\nCHD7\nFGFR3\nDMD',
   batchRows: [],
@@ -340,10 +347,13 @@ function applyLoadedGene(json, q, variant, zfPreferred, mmPreferred) {
   state.f0Guides = null; state.f0GuidesKey = ''; state.f0GuidesError = null;
   state.pcs2 = null; state.pcs2Key = ''; state.pcs2Error = null;
   state.dualOhnologData = null; state.dualOhnologKey = '';
+  state.mavedb = null; state.mavedbKey = ''; state.mavedbError = null;
+  state.af3dRmsd = null;
   syncURL();
   ensureF0Guides();
   ensurePcs2Primers();
   ensureDualOhnologGuides();
+  ensureMaveDB();
   renderReport();
   ensureVariantScores();
   ensureMicroMSA();
@@ -675,6 +685,58 @@ function renderDualOhnologInner() {
           `).join('')}
         </tbody>
       </table>
+    </div>
+  `;
+}
+
+async function ensureMaveDB() {
+  const sym = state.data?.human?.symbol || '';
+  if (!sym) { state.mavedb = null; state.mavedbKey = ''; state.mavedbError = null; return; }
+  const key = sym.toUpperCase();
+  if (state.mavedbKey === key && !state.mavedbLoading && !state.mavedbError) return;
+  state.mavedbKey = key;
+  state.mavedbLoading = true;
+  state.mavedbError = null;
+  state.mavedb = null;
+  try {
+    const j = await fetchJsonWithRetry(`/api/mavedb?symbol=${encodeURIComponent(key)}`, 1);
+    if (state.mavedbKey === key) state.mavedb = j;
+  } catch (err) {
+    if (state.mavedbKey === key) {
+      state.mavedb = null;
+      state.mavedbError = err?.message || 'MaveDB unreachable';
+    }
+  } finally {
+    if (state.mavedbKey === key) {
+      state.mavedbLoading = false;
+      const slot = document.getElementById('mavedb-slot');
+      if (slot) slot.innerHTML = renderMaveDBInner();
+    }
+  }
+}
+
+function renderMaveDBInner() {
+  const sym = state.data?.human?.symbol || '';
+  if (state.mavedbLoading) return `<span style="font-size:11px;color:var(--muted);">Checking MaveDB for published DMS / saturation mutagenesis datasets for ${esc(sym)}…</span>`;
+  if (state.mavedbError) return `<span style="font-size:11px;color:var(--amber);">MaveDB lookup unavailable (${esc(state.mavedbError)}) — check <a href="https://www.mavedb.org/search/?search=${encodeURIComponent(sym)}" target="_blank" rel="noopener">mavedb.org ↗</a>.</span>`;
+  const m = state.mavedb;
+  if (!m || !m.experiments?.length) {
+    return `<span style="font-size:11px;color:var(--muted);"><strong>MaveDB / DMS:</strong> No published saturation-mutagenesis score set matched <strong>${esc(sym)}</strong> — variant likely untested at scale (<a href="https://www.mavedb.org/search/?search=${encodeURIComponent(sym)}" target="_blank" rel="noopener">search MaveDB ↗</a>).</span>`;
+  }
+  return `
+    <div style="font-size:11px;margin-bottom:5px;">
+      <span class="pill pill-good" style="font-size:9.5px;">✓ ${m.total} MaveDB DMS experiment${m.total === 1 ? '' : 's'}</span>
+      <strong style="margin-left:5px;">Existing deep mutational scanning datasets for ${esc(sym)}:</strong>
+      <span style="color:var(--muted);">(check before duplicating a variant in vivo!)</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;">
+      ${m.experiments.slice(0, 4).map((e) => `
+        <a href="${esc(e.url)}" target="_blank" rel="noopener" style="display:block;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);text-decoration:none;color:inherit;">
+          <div style="font-size:11px;font-weight:600;color:var(--accent);">${esc(e.title)} ↗</div>
+          ${e.shortDescription ? `<div style="font-size:10px;color:var(--muted);margin-top:2px;">${esc(e.shortDescription.slice(0, 120))}${e.shortDescription.length > 120 ? '…' : ''}</div>` : ''}
+          <div class="mono" style="font-size:9px;color:var(--muted);margin-top:2px;">${esc(e.urn)}${e.scoreSetUrns?.length ? ` · ${e.scoreSetUrns.length} score set${e.scoreSetUrns.length === 1 ? '' : 's'}` : ''}</div>
+        </a>
+      `).join('')}
     </div>
   `;
 }
@@ -1956,9 +2018,14 @@ function renderClinVarPanel(limit = 35) {
   const h = state.data.human || {};
   const all = h.clinvar?.items || [];
   const total = h.clinvar?.total || 0;
-  const filtered = all.filter((v) => {
+  const qPos = state.parsedVariant?.pos || null;
+  const amScore = state.variantScores?.alphaMissense?.score ?? null;
+  const annotated = all.map((v) => ({ v, triage: classifyClinvarTriage(v, qPos, amScore) }));
+  const filtered = annotated.filter(({ v, triage }) => {
     if (state.clinvarFilter === 'path') return clinSigTone(v.significance) === 'bad';
-    if (state.clinvarFilter === 'vus') return clinSigTone(v.significance) === 'warn';
+    if (state.clinvarFilter === 'vus') return triage.isVus;
+    if (state.clinvarFilter === 'conflicting') return triage.isConflicting;
+    if (state.clinvarFilter === 'highsub') return triage.isHighSub;
     return true;
   }).slice(0, limit);
 
@@ -1967,22 +2034,27 @@ function renderClinVarPanel(limit = 35) {
       <div class="panel-head">
         <div class="panel-title-wrap">
           <h2 class="panel-title">ClinVar Variants (${fmtNum(total)})</h2>
-          <span class="panel-sub">Click any row to map the residue across both zebrafish and mouse</span>
+          <span class="panel-sub">Click any row to map the residue across both zebrafish and mouse · BUDDY-style VUS triage badges</span>
         </div>
         <div class="filter-chips">
-          ${[['all', 'All'], ['path', 'Pathogenic / LP'], ['vus', 'VUS / Conflicting']].map(([k, lbl]) => `
+          ${[['all', 'All'], ['path', 'Pathogenic / LP'], ['vus', 'VUS / Conflicting'], ['conflicting', 'Conflicting'], ['highsub', 'High-Sub']].map(([k, lbl]) => `
             <button type="button" class="chip-btn ${state.clinvarFilter === k ? 'active' : ''}" data-clinvar-filter="${k}">${lbl}</button>
           `).join('')}
         </div>
       </div>
       ${filtered.length ? `<div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Variant</th><th>Protein Change</th><th>Significance</th><th>Condition</th><th>Action</th></tr></thead>
-        <tbody>${filtered.map((v) => {
+        <thead><tr><th>Variant</th><th>Protein Change</th><th>Significance &amp; Triage</th><th>Condition</th><th>Action</th></tr></thead>
+        <tbody>${filtered.map(({ v, triage }) => {
           const tone = clinSigTone(v.significance);
           return `<tr class="${v.position ? 'clickable' : ''}" ${v.position ? `data-set-variant="${esc(v.proteinChange || String(v.position))}"` : ''}>
             <td><a class="mono" style="font-size:12px;" href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${encodeURIComponent(v.id)}/" target="_blank" rel="noopener" onclick="event.stopPropagation();">${esc(v.accession || v.id)}</a><div style="font-size:11px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v.title)}">${esc(v.title)}</div></td>
             <td class="mono" style="font-weight:600;white-space:nowrap;">${esc(v.proteinChange || '—')}</td>
-            <td><span class="pill pill-${tone}">${esc(v.significance)}</span></td>
+            <td>
+              <span class="pill pill-${tone}">${esc(v.significance)}</span>
+              ${triage.isConflicting ? ` <span class="pill pill-warn" style="font-size:9px;">Conflicting</span>` : ''}
+              ${triage.isHighSub ? ` <span class="pill pill-info" style="font-size:9px;" title="${esc(v.reviewStatus || 'Multiple submitters')}">High-sub</span>` : ''}
+              ${triage.isDiscordant ? ` <span class="pill pill-bad" style="font-size:9px;" title="${esc(triage.discordNote)}">AM Discordant</span>` : ''}
+            </td>
             <td style="font-size:12px;color:var(--ink-2);">${esc(v.traits?.join('; ') || '—')}</td>
             <td>${v.position ? `<button type="button" class="btn btn-sm" data-set-variant="${esc(v.proteinChange || String(v.position))}">Align →</button>` : '<span style="color:var(--subtle);font-size:11px;">Non-coding</span>'}</td>
           </tr>`;
@@ -2447,6 +2519,7 @@ function renderAlphaFoldPanel(allow3D = false) {
           ${state.af3dOpen ? `
             <button type="button" class="chip-btn ${state.af3dColorMode === 'plddt' ? 'active' : ''}" data-af3d-color="plddt">pLDDT</button>
             <button type="button" class="chip-btn ${state.af3dColorMode === 'domain' ? 'active' : ''}" data-af3d-color="domain">Domains</button>
+            <button type="button" class="chip-btn ${state.af3dSuperpose ? 'active' : ''}" data-af3d-superpose="1" title="Superpose Mouse and Zebrafish AlphaFold structures onto Human via Horn quaternion Cα alignment">3-Species Overlay</button>
             <button type="button" class="chip-btn ${state.af3dShowOverlay ? 'active' : ''}" data-af3d-overlay="1">Hotspots &amp; Sites</button>
             <button type="button" class="chip-btn ${state.af3dSpin ? 'active' : ''}" data-af3d-spin="1">Spin</button>
             ${selPos ? `<button type="button" class="btn btn-sm" data-af3d-zoom="1">Zoom Variant</button>` : ''}
@@ -2455,6 +2528,11 @@ function renderAlphaFoldPanel(allow3D = false) {
         </div>
       </div>
       ${state.af3dOpen ? `
+        <div id="af3d-rmsd-slot" style="padding:${state.af3dSuperpose ? '6px 12px' : '0'};font-size:11px;color:var(--ink-2);display:${state.af3dSuperpose ? 'flex' : 'none'};gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);background:var(--surface-2);">
+          <span><strong style="color:#4f46e5;">● Human</strong> (${esc(h?.symbol || '')})</span>
+          ${state.af3dRmsd?.zf ? `<span><strong style="color:#059669;">● Zebrafish</strong> (${esc(z?.symbol || '')}) · RMSD <strong>${state.af3dRmsd.zf.rmsd} Å</strong> (${state.af3dRmsd.zf.alignedPairs} Cα)</span>` : ''}
+          ${state.af3dRmsd?.mm ? `<span><strong style="color:#d97706;">● Mouse</strong> (${esc(m?.symbol || '')}) · RMSD <strong>${state.af3dRmsd.mm.rmsd} Å</strong> (${state.af3dRmsd.mm.alignedPairs} Cα)</span>` : ''}
+        </div>
         <div id="af3d-viewport" class="af3d-viewport">
           <div id="af3d-status" class="af3d-overlay">Loading AlphaFold 3D coordinates…</div>
         </div>
@@ -2559,7 +2637,44 @@ async function mountAlphaFold3D() {
     af3dViewerInstance = viewer;
     viewer.addModel(pdb, 'pdb');
 
-    if (state.af3dColorMode === 'domain') {
+    if (state.af3dSuperpose) {
+      viewer.setStyle({ model: 0 }, { cartoon: { color: '#4f46e5', opacity: 0.92 } });
+      const z = state.data?.selectedZebrafish;
+      const m = state.data?.selectedMouse;
+      const rmsdInfo = {};
+      const fetchOrthPdb = async (af) => {
+        if (!af?.uniprotAcc) return null;
+        let r = await fetch(`/api/alphafold-pdb?acc=${encodeURIComponent(af.uniprotAcc)}`).catch(() => null);
+        if ((!r || !r.ok) && af.pdbUrl) r = await fetch(af.pdbUrl).catch(() => null);
+        return (r && r.ok) ? await r.text() : null;
+      };
+      const [zPdb, mPdb] = await Promise.all([fetchOrthPdb(z?.alphaFold), fetchOrthPdb(m?.alphaFold)]);
+      if (zPdb && z?.alignment?.alignHuman && z?.alignment?.alignTarget) {
+        const supZ = superposePdbOntoHuman(pdb, zPdb, z.alignment.alignHuman, z.alignment.alignTarget);
+        if (supZ) {
+          const mz = viewer.addModel(supZ.rotatedPdb, 'pdb');
+          viewer.setStyle({ model: mz }, { cartoon: { color: '#059669', opacity: 0.78 } });
+          rmsdInfo.zf = { rmsd: supZ.rmsd, alignedPairs: supZ.alignedPairs };
+        }
+      }
+      if (mPdb && m?.alignment?.alignHuman && m?.alignment?.alignTarget) {
+        const supM = superposePdbOntoHuman(pdb, mPdb, m.alignment.alignHuman, m.alignment.alignTarget);
+        if (supM) {
+          const mm = viewer.addModel(supM.rotatedPdb, 'pdb');
+          viewer.setStyle({ model: mm }, { cartoon: { color: '#d97706', opacity: 0.74 } });
+          rmsdInfo.mm = { rmsd: supM.rmsd, alignedPairs: supM.alignedPairs };
+        }
+      }
+      state.af3dRmsd = rmsdInfo;
+      const rmsdSlot = document.getElementById('af3d-rmsd-slot');
+      if (rmsdSlot) {
+        rmsdSlot.innerHTML = `
+          <span><strong style="color:#4f46e5;">● Human</strong> (${esc(state.data?.human?.symbol || '')})</span>
+          ${rmsdInfo.zf ? `<span><strong style="color:#059669;">● Zebrafish</strong> (${esc(z?.symbol || '')}) · RMSD <strong>${rmsdInfo.zf.rmsd} Å</strong> (${rmsdInfo.zf.alignedPairs} Cα)</span>` : '<span style="color:var(--muted);">ZF AlphaFold unavailable</span>'}
+          ${rmsdInfo.mm ? `<span><strong style="color:#d97706;">● Mouse</strong> (${esc(m?.symbol || '')}) · RMSD <strong>${rmsdInfo.mm.rmsd} Å</strong> (${rmsdInfo.mm.alignedPairs} Cα)</span>` : '<span style="color:var(--muted);">MM AlphaFold unavailable</span>'}
+        `;
+      }
+    } else if (state.af3dColorMode === 'domain') {
       const palette = ['#0b6b78', '#175cd3', '#059669', '#d97706', '#7c3aed', '#0891b2', '#be123c'];
       viewer.setStyle({}, { cartoon: { color: '#94a3b8', opacity: 0.72 } });
       const pfam = state.data?.human?.pfamDomains || [];
@@ -3620,6 +3735,7 @@ function renderClinvarConservationPanel() {
           </div>
           <a class="btn btn-sm btn-primary" href="/api/modelability-atlas/download" download>Download Atlas (CSV.gz)</a>
         </div>
+        <div id="mavedb-slot" style="margin-top:8px;padding:8px 11px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">${renderMaveDBInner()}</div>
         <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">
           <strong style="color:var(--ink-2);">Stocks &amp; Clinical Portals:</strong>
           <a class="btn btn-sm" href="https://zebrafish.org/search/search.php?q=${encodeURIComponent(zSym)}" target="_blank" rel="noopener">ZIRC Fish Lines ↗</a>
@@ -4258,6 +4374,14 @@ function bindReportEvents() {
   root.querySelectorAll('[data-af3d-color]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.af3dColorMode = btn.dataset.af3dColor;
+      state.af3dSuperpose = false;
+      renderReport();
+    });
+  });
+  root.querySelectorAll('[data-af3d-superpose]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.af3dSuperpose = !state.af3dSuperpose;
+      state.af3dRmsd = null;
       renderReport();
     });
   });

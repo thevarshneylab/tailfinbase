@@ -5230,6 +5230,45 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // MaveDB Deep Mutational Scanning (DMS) lookup (BUDDY-inspired)
+  if (url.pathname === '/api/mavedb') {
+    const symbol = (url.searchParams.get('symbol') || '').trim().toUpperCase();
+    if (!symbol) return sendJSON(res, 400, { error: 'Missing required `symbol` parameter.' });
+    const ck = `mavedb:${symbol}`;
+    const hit = getCache(ck);
+    if (hit) return sendJSON(res, 200, hit);
+    try {
+      const mave = await fetchJSON(
+        'https://api.mavedb.org/api/v1/experiments/search',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ text: symbol }),
+        },
+        7000
+      );
+      const rawArr = Array.isArray(mave?.data) ? mave.data : [];
+      const symRe = new RegExp(`\\b${symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+      // Include matches mentioning exact symbol OR top 3 if TP53/p53 style alias matches
+      const filtered = rawArr.filter((e) => {
+        const hay = `${e.title || ''} ${e.shortDescription || ''} ${(e.targetGenes || []).map((t) => t?.name || '').join(' ')}`;
+        return symRe.test(hay) || (symbol === 'TP53' && /\bp53\b/i.test(hay));
+      });
+      const exps = (filtered.length ? filtered : rawArr.slice(0, 0)).slice(0, 6).map((e) => ({
+        urn: e.urn || '',
+        title: e.title || 'Untitled MaveDB experiment',
+        shortDescription: String(e.shortDescription || '').slice(0, 220),
+        scoreSetUrns: Array.isArray(e.scoreSetUrns) ? e.scoreSetUrns : [],
+        url: e.urn ? `https://www.mavedb.org/experiments/${encodeURIComponent(e.urn)}` : `https://www.mavedb.org/search/?search=${encodeURIComponent(symbol)}`,
+      }));
+      const out = { symbol, total: filtered.length, experiments: exps };
+      setCache(ck, out);
+      return sendJSON(res, 200, out);
+    } catch (err) {
+      return sendJSON(res, 502, { error: err.message || 'MaveDB lookup failed' });
+    }
+  }
+
   // Offline ClinVar P/LP per-variant AA conservation lookup (151,355 missense/nonsense variants)
   if (url.pathname === '/api/clinvar-variant') {
     const gene = (url.searchParams.get('gene') || '').trim().toLowerCase();

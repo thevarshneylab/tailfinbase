@@ -2302,4 +2302,191 @@ export function computeMaternalZygoticStrategy(daniocell = null, exprCalls = [])
   };
 }
 
+// ─── BUDDY-Inspired Upgrades: 3-Species AlphaFold Superposition & VUS Triage Badges ───
+
+function parseCaCoords(pdbText) {
+  const map = new Map();
+  const lines = String(pdbText || '').split(/\r?\n/);
+  for (const l of lines) {
+    if (!l.startsWith('ATOM  ')) continue;
+    const atomName = l.slice(12, 16).trim();
+    if (atomName !== 'CA') continue;
+    const resi = Number(l.slice(22, 26).trim());
+    if (!Number.isFinite(resi) || map.has(resi)) continue;
+    const x = Number(l.slice(30, 38).trim());
+    const y = Number(l.slice(38, 46).trim());
+    const z = Number(l.slice(46, 54).trim());
+    const b = Number(l.slice(60, 66).trim()) || 0;
+    if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+      map.set(resi, [x, y, z, b]);
+    }
+  }
+  return map;
+}
+
+function jacobi4x4(mat) {
+  // Copy symmetric 4x4 matrix A and initialize V = I
+  const A = mat.map((r) => r.slice());
+  const V = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ];
+  for (let iter = 0; iter < 50; iter++) {
+    let p = 0; let q = 1; let maxOff = 0;
+    for (let i = 0; i < 4; i++) {
+      for (let j = i + 1; j < 4; j++) {
+        const av = Math.abs(A[i][j]);
+        if (av > maxOff) { maxOff = av; p = i; q = j; }
+      }
+    }
+    if (maxOff < 1e-12) break;
+    const app = A[p][p]; const aqq = A[q][q]; const apq = A[p][q];
+    const phi = 0.5 * Math.atan2(2 * apq, aqq - app);
+    const c = Math.cos(phi); const s = Math.sin(phi);
+    for (let i = 0; i < 4; i++) {
+      if (i !== p && i !== q) {
+        const aip = A[i][p]; const aiq = A[i][q];
+        A[i][p] = A[p][i] = c * aip - s * aiq;
+        A[i][q] = A[q][i] = s * aip + c * aiq;
+      }
+    }
+    A[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq;
+    A[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq;
+    A[p][q] = A[q][p] = 0;
+    for (let i = 0; i < 4; i++) {
+      const vip = V[i][p]; const viq = V[i][q];
+      V[i][p] = c * vip - s * viq;
+      V[i][q] = s * vip + c * viq;
+    }
+  }
+  let best = 0;
+  for (let i = 1; i < 4; i++) if (A[i][i] > A[best][best]) best = i;
+  return [V[0][best], V[1][best], V[2][best], V[3][best]];
+}
+
+function quatToRot(q) {
+  const [w, x, y, z] = q;
+  return [
+    [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+    [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+  ];
+}
+
+/**
+ * Superpose target AlphaFold PDB onto human AlphaFold PDB using exact Horn quaternion
+ * alignment over paired homologous Cα atoms from pairwise alignment (preferring pLDDT >= 70).
+ */
+export function superposePdbOntoHuman(humanPdb, targetPdb, alignHuman, alignTarget) {
+  if (!humanPdb || !targetPdb || !alignHuman || !alignTarget) return null;
+  const hCa = parseCaCoords(humanPdb);
+  const tCa = parseCaCoords(targetPdb);
+  const len = Math.min(alignHuman.length, alignTarget.length);
+  const pairsHigh = [];
+  const pairsAll = [];
+  let hPos = 0; let tPos = 0;
+  for (let i = 0; i < len; i++) {
+    const hc = alignHuman[i]; const tc = alignTarget[i];
+    if (hc !== '-') hPos++;
+    if (tc !== '-') tPos++;
+    if (hc !== '-' && tc !== '-') {
+      const hp = hCa.get(hPos); const tp = tCa.get(tPos);
+      if (hp && tp) {
+        pairsAll.push([hp, tp]);
+        if (hp[3] >= 70 && tp[3] >= 70) pairsHigh.push([hp, tp]);
+      }
+    }
+  }
+  const pairs = pairsHigh.length >= 25 ? pairsHigh : pairsAll;
+  if (pairs.length < 6) return null;
+
+  const n = pairs.length;
+  const cH = [0, 0, 0]; const cT = [0, 0, 0];
+  for (const [hp, tp] of pairs) {
+    cH[0] += hp[0]; cH[1] += hp[1]; cH[2] += hp[2];
+    cT[0] += tp[0]; cT[1] += tp[1]; cT[2] += tp[2];
+  }
+  cH[0] /= n; cH[1] /= n; cH[2] /= n;
+  cT[0] /= n; cT[1] /= n; cT[2] /= n;
+
+  // Cross-covariance S = sum(t' * h'^T)
+  let sxx = 0, sxy = 0, sxz = 0, syx = 0, syy = 0, syz = 0, szx = 0, szy = 0, szz = 0;
+  for (const [hp, tp] of pairs) {
+    const tx = tp[0] - cT[0], ty = tp[1] - cT[1], tz = tp[2] - cT[2];
+    const hx = hp[0] - cH[0], hy = hp[1] - cH[1], hz = hp[2] - cH[2];
+    sxx += tx * hx; sxy += tx * hy; sxz += tx * hz;
+    syx += ty * hx; syy += ty * hy; syz += ty * hz;
+    szx += tz * hx; szy += tz * hy; szz += tz * hz;
+  }
+  const N = [
+    [sxx + syy + szz, syz - szy, szx - sxz, sxy - syx],
+    [syz - szy, sxx - syy - szz, sxy + syx, szx + sxz],
+    [szx - sxz, sxy + syx, -sxx + syy - szz, syz + szy],
+    [sxy - syx, szx + sxz, syz + szy, -sxx - syy + szz],
+  ];
+  const R = quatToRot(jacobi4x4(N));
+  const rot = (x, y, z) => {
+    const dx = x - cT[0], dy = y - cT[1], dz = z - cT[2];
+    return [
+      R[0][0] * dx + R[0][1] * dy + R[0][2] * dz + cH[0],
+      R[1][0] * dx + R[1][1] * dy + R[1][2] * dz + cH[1],
+      R[2][0] * dx + R[2][1] * dy + R[2][2] * dz + cH[2],
+    ];
+  };
+
+  let sumSq = 0;
+  for (const [hp, tp] of pairs) {
+    const [rx, ry, rz] = rot(tp[0], tp[1], tp[2]);
+    sumSq += (rx - hp[0]) ** 2 + (ry - hp[1]) ** 2 + (rz - hp[2]) ** 2;
+  }
+  const rmsd = Math.round(Math.sqrt(sumSq / n) * 100) / 100;
+
+  // Rewrite ATOM/HETATM coordinates into human frame
+  const fmt = (v) => v.toFixed(3).padStart(8, ' ');
+  const rotatedLines = String(targetPdb).split(/\r?\n/).map((l) => {
+    if (!(l.startsWith('ATOM  ') || l.startsWith('HETATM'))) return l;
+    const x = Number(l.slice(30, 38));
+    const y = Number(l.slice(38, 46));
+    const z = Number(l.slice(46, 54));
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return l;
+    const [rx, ry, rz] = rot(x, y, z);
+    return l.slice(0, 30) + fmt(rx) + fmt(ry) + fmt(rz) + l.slice(54);
+  });
+  return {
+    rotatedPdb: rotatedLines.join('\n'),
+    rmsd,
+    alignedPairs: n,
+  };
+}
+
+/**
+ * BUDDY-inspired ClinVar VUS triage badge classifier: flags Conflicting classifications,
+ * high-submission/review-star variants, and ClinVar ↔ AlphaMissense discordance.
+ */
+export function classifyClinvarTriage(v, queriedPos = null, alphaMissenseScore = null) {
+  const sig = String(v?.significance || '').toLowerCase();
+  const isConflicting = /conflict/.test(sig);
+  const isVus = /uncertain/.test(sig) || isConflicting;
+  const subCount = Number(v?.submissions ?? v?.submitterCount ?? 0);
+  const reviewStr = String(v?.reviewStatus || '').toLowerCase();
+  const isHighSub = subCount >= 3 || /multiple submitters|expert panel|practice guideline/.test(reviewStr);
+
+  let isDiscordant = false;
+  let discordNote = '';
+  if (queriedPos && v?.position === queriedPos && alphaMissenseScore != null) {
+    const am = Number(alphaMissenseScore);
+    if ((isVus || /benign/.test(sig)) && am >= 0.564) {
+      isDiscordant = true;
+      discordNote = `ClinVar "${v.significance}" vs AlphaMissense ${am.toFixed(2)} (Pathogenic)`;
+    } else if (/pathogenic/.test(sig) && am < 0.34) {
+      isDiscordant = true;
+      discordNote = `ClinVar "${v.significance}" vs AlphaMissense ${am.toFixed(2)} (Benign)`;
+    }
+  }
+  return { isConflicting, isVus, isHighSub, isDiscordant, discordNote };
+}
+
+
 

@@ -393,5 +393,30 @@ test('Wave 2 Vertebrate Modelability Atlas artifacts are intact', async () => {
   assert.ok(csvStat.size > 100000);
 });
 
+test('BUDDY-inspired helpers: 3D quaternion superposition & VUS triage badges', async () => {
+  const { superposePdbOntoHuman, classifyClinvarTriage } = await import('../public/js/utils.js');
+  // Build two synthetic 10-residue CA-only PDBs where target is translated by (+5, -3, +2)
+  const makePdb = (dx, dy, dz) => Array.from({ length: 10 }, (_, i) => {
+    const x = (i * 3.8 + dx).toFixed(3).padStart(8, ' ');
+    const y = (Math.sin(i) * 2 + dy).toFixed(3).padStart(8, ' ');
+    const z = (Math.cos(i) * 2 + dz).toFixed(3).padStart(8, ' ');
+    const resi = String(i + 1).padStart(4, ' ');
+    return `ATOM  ${String(i + 1).padStart(5, ' ')}  CA  ALA A${resi}    ${x}${y}${z}  1.00 90.00           C`;
+  }).join('\n');
+  const hPdb = makePdb(0, 0, 0);
+  const tPdb = makePdb(5, -3, 2);
+  const sup = superposePdbOntoHuman(hPdb, tPdb, 'AAAAAAAAAA', 'AAAAAAAAAA');
+  assert.ok(sup, 'superposition should succeed');
+  assert.equal(sup.alignedPairs, 10);
+  assert.ok(sup.rmsd < 0.01, `expected near-zero RMSD, got ${sup.rmsd}`);
+
+  const conf = classifyClinvarTriage({ significance: 'Conflicting classifications of pathogenicity', reviewStatus: 'criteria provided, conflicting interpretations', position: 175 }, 175, 0.91);
+  assert.equal(conf.isConflicting, true);
+  assert.equal(conf.isDiscordant, true);
+  const hi = classifyClinvarTriage({ significance: 'Uncertain significance', reviewStatus: 'criteria provided, multiple submitters, no conflicts', position: 10 }, 175, 0.1);
+  assert.equal(hi.isHighSub, true);
+  assert.equal(hi.isDiscordant, false);
+});
+
 
 
