@@ -2596,6 +2596,28 @@ async function loadPrecomputedF0Guides(symbol) {
     .map((g, idx) => `>${rec.symbol}_g${idx + 1}_${g.chrom}:${g.cutNt}_Lindel${g.lindelScore ?? 'NA'}\n${g.context60bp}`)
     .join('\n');
 
+  // Ensure deterministic ordering by composite Lin Score (with Lindel tie-break)
+  if (Array.isArray(topGuides)) {
+    topGuides.sort((a, b) => (Number(b.linScore || 0) - Number(a.linScore || 0)) || (Number(b.lindelScore || 0) - Number(a.lindelScore || 0)));
+  }
+  const rawPr = rec.top1_primers || null;
+  let checkedPrimers = rawPr;
+  if (rawPr && rawPr.fwd_tm != null && rawPr.rev_tm != null) {
+    const fTm = Number(rawPr.fwd_tm);
+    const rTm = Number(rawPr.rev_tm);
+    const dTm = Math.abs(fTm - rTm);
+    const lowTm = fTm < 55 || rTm < 55;
+    const highDelta = dTm > 5;
+    checkedPrimers = {
+      ...rawPr,
+      delta_tm: Math.round(dTm * 10) / 10,
+      primerQuality: (lowTm || highDelta) ? 'unusable_tm' : 'ok',
+      primerWarning: (lowTm || highDelta)
+        ? `Do not order as-is: ${lowTm ? `Tm < 55°C (Fwd ${fTm}°C / Rev ${rTm}°C)` : ''}${lowTm && highDelta ? ' · ' : ''}${highDelta ? `ΔTm ${dTm.toFixed(1)}°C > 5°C` : ''}. Redesign flanking primers in Primer3 (target Tm 58–62°C, ΔTm ≤ 4°C).`
+        : null,
+    };
+  }
+
   return {
     species: 'Zebrafish',
     symbol: rec.symbol,
@@ -2614,7 +2636,7 @@ async function loadPrecomputedF0Guides(symbol) {
     firstHalfCandidates: rec.first_half_candidates,
     topGuides,
     recommendedPair,
-    top1Primers: rec.top1_primers || null,
+    top1Primers: checkedPrimers,
     crisporFasta: fastaBlocks || `>${rec.symbol}_GRCz12tu\n${topGuides[0].spacer}${topGuides[0].pam}`,
   };
 }
@@ -3414,6 +3436,26 @@ async function fetchVariantLiterature(gene, variantToken, species = 'both') {
 }
 
 // ─── Full 3-Species Gene-Family / Paralog Tree (Ensembl Compara) ───
+let localEnsgToSymbolCache = null;
+async function getLocalEnsgToSymbolMap() {
+  if (localEnsgToSymbolCache) return localEnsgToSymbolCache;
+  const map = new Map();
+  try {
+    const dir = path.join(__dirname, 'data', 'orthology_3sp');
+    const files = (await fs.readdir(dir)).filter((f) => f.startsWith('g_') && f.endsWith('.json'));
+    for (const f of files) {
+      const d = JSON.parse(await fs.readFile(path.join(dir, f), 'utf-8'));
+      for (const rec of Object.values(d)) {
+        if (rec?.ensg && rec?.symbol) map.set(rec.ensg, rec.symbol);
+      }
+    }
+  } catch {
+    // ignore if unavailable
+  }
+  localEnsgToSymbolCache = map;
+  return map;
+}
+
 async function fetchGeneFamily(humanEnsg, humanSymbol = '') {
   const ensg = String(humanEnsg || '').trim();
   if (!ensg) return null;
@@ -3443,7 +3485,7 @@ async function fetchGeneFamily(humanEnsg, humanSymbol = '') {
   rawParalogs.sort((a, b) => b.pctId - a.pctId);
   const topIds = rawParalogs.slice(0, 10);
 
-  // Batch resolve Ensembl IDs → HGNC gene symbols & descriptions
+  // Batch resolve Ensembl IDs → HGNC gene symbols & descriptions (with local 3-sp orthology fallback)
   let idMeta = {};
   if (topIds.length) {
     try {
@@ -3461,12 +3503,14 @@ async function fetchGeneFamily(humanEnsg, humanSymbol = '') {
       idMeta = {};
     }
   }
+  const localEnsgMap = await getLocalEnsgToSymbolMap();
 
   const humanParalogs = topIds
     .map((p) => {
       const m = idMeta[p.ensemblId] || {};
+      const localSym = localEnsgMap.get(p.ensemblId) || '';
       return {
-        symbol: m.display_name || p.ensemblId,
+        symbol: m.display_name || localSym || p.ensemblId,
         ensemblId: p.ensemblId,
         description: (m.description || '').replace(/\s*\[Source:.*\]\s*$/, ''),
         pctId: p.pctId,

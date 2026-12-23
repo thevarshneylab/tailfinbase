@@ -2218,10 +2218,22 @@ export const CURATED_HPO_ASSAYS = [
 export function mapHpoToConcreteAssays(hpoRaw = '', data = null) {
   const hayParts = [String(hpoRaw || '')];
   if (data?.human?.hpo?.items?.length) {
-    hayParts.push(data.human.hpo.items.slice(0, 20).map((x) => x.name || x.term || '').join(' '));
+    hayParts.push(data.human.hpo.items.slice(0, 30).map((x) => x.name || x.term || '').join(' '));
   }
   if (data?.human?.diseases?.items?.length) {
-    hayParts.push(data.human.diseases.items.slice(0, 5).map((x) => x.name || '').join(' '));
+    hayParts.push(data.human.diseases.items.slice(0, 12).map((x) => `${x.name || ''} ${x.summary || ''}`).join(' '));
+  }
+  if (data?.human?.orphadata?.items?.length) {
+    hayParts.push(data.human.orphadata.items.slice(0, 12).map((x) => x.name || '').join(' '));
+  }
+  if (data?.human?.gencc?.items?.length) {
+    hayParts.push(data.human.gencc.items.slice(0, 12).map((x) => x.disease || '').join(' '));
+  }
+  if (data?.selectedZebrafish?.phenotypes?.items?.length) {
+    hayParts.push(data.selectedZebrafish.phenotypes.items.slice(0, 15).map((x) => x.statement || x.phenotype || '').join(' '));
+  }
+  if (data?.selectedMouse?.phenotypes?.items?.length) {
+    hayParts.push(data.selectedMouse.phenotypes.items.slice(0, 15).map((x) => x.statement || x.phenotype || '').join(' '));
   }
   const hay = hayParts.join(' ');
   const matched = CURATED_HPO_ASSAYS.filter((a) => a.match.test(hay));

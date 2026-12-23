@@ -532,9 +532,10 @@ async function ensureF0Guides() {
     domName = bestDom.name || bestDom.description || bestDom.type || 'Functional domain';
   }
   const key = `${prot}:${domStart}-${domEnd}`;
-  if (state.f0GuidesKey === key && !state.f0GuidesLoading) return;
+  if (state.f0GuidesKey === key && !state.f0GuidesLoading && !state.f0GuidesError) return;
   state.f0GuidesKey = key;
   state.f0GuidesLoading = true;
+  state.f0GuidesError = null;
   state.f0Guides = null;
   try {
     const p = new URLSearchParams({
@@ -545,12 +546,13 @@ async function ensureF0Guides() {
       species: 'Zebrafish',
       symbol: z.symbol || h.symbol || '',
     });
-    const res = await fetch(`/api/f0-guides?${p.toString()}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const j = await res.json();
+    const j = await fetchJsonWithRetry(`/api/f0-guides?${p.toString()}`, 2);
     if (state.f0GuidesKey === key) state.f0Guides = j.f0Guides || null;
-  } catch {
-    if (state.f0GuidesKey === key) state.f0Guides = null;
+  } catch (err) {
+    if (state.f0GuidesKey === key) {
+      state.f0Guides = null;
+      state.f0GuidesError = err?.message || 'Guide index unreachable';
+    }
   } finally {
     if (state.f0GuidesKey === key) {
       state.f0GuidesLoading = false;
@@ -562,25 +564,49 @@ async function ensureF0Guides() {
   }
 }
 
+async function fetchJsonWithRetry(url, retries = 2) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 400 || res.status === 422) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr || new Error('Request failed');
+}
+
 async function ensurePcs2Primers() {
   const d = state.data;
   const z = d?.selectedZebrafish;
   const symbol = z?.symbol || '';
   const prot = z?.orthology?.proteinId || '';
-  if (!symbol && !prot) { state.pcs2 = null; state.pcs2Key = ''; return; }
+  if (!symbol && !prot) { state.pcs2 = null; state.pcs2Key = ''; state.pcs2Error = null; return; }
   const key = `${symbol}:${prot}`;
-  if (state.pcs2Key === key && !state.pcs2Loading) return;
+  if (state.pcs2Key === key && !state.pcs2Loading && !state.pcs2Error) return;
   state.pcs2Key = key;
   state.pcs2Loading = true;
+  state.pcs2Error = null;
   state.pcs2 = null;
   try {
     const p = new URLSearchParams({ symbol, prot });
-    const res = await fetch(`/api/pcs2-primers?${p.toString()}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const j = await res.json();
+    const j = await fetchJsonWithRetry(`/api/pcs2-primers?${p.toString()}`, 2);
     if (state.pcs2Key === key) state.pcs2 = j.pcs2 || null;
-  } catch {
-    if (state.pcs2Key === key) state.pcs2 = null;
+  } catch (err) {
+    if (state.pcs2Key === key) {
+      state.pcs2 = null;
+      state.pcs2Error = err?.message || 'CDS index unreachable';
+    }
   } finally {
     if (state.pcs2Key === key) {
       state.pcs2Loading = false;
@@ -589,7 +615,7 @@ async function ensurePcs2Primers() {
       document.querySelectorAll('[data-download-fig="B"]').forEach((b) => {
         b.disabled = !state.pcs2;
         if (state.pcs2) b.removeAttribute('title');
-        else b.setAttribute('title', 'No zebrafish pCS2+ CDS available');
+        else b.setAttribute('title', state.pcs2Error ? `Fetch failed (${state.pcs2Error}) — retry pCS2+` : 'No zebrafish pCS2+ CDS available');
       });
     }
   }
@@ -1420,7 +1446,7 @@ function renderVariantModelMatcherSlot() {
   }
   if (!hasAlleles && !hasLit) return '';
 
-  const alleleChip = (a, sp) => `<span class="pill ${a.matchType === 'exact' ? 'pill-good' : 'pill-warn'}" style="font-size:10.5px;">${sp}: ${esc(a.symbol)}${a.matchType === 'exact' ? ' (exact residue!)' : ' (same position)'}</span>`;
+  const alleleChip = (a, sp) => `<span class="pill ${a.matchType === 'exact' ? 'pill-good' : 'pill-warn'}" style="font-size:10.5px;">${sp}: ${sanitizeZfinHtml(a.symbol)}${a.matchType === 'exact' ? ' (exact residue!)' : ' (same position)'}</span>`;
   return `
     <div class="msa-box" style="border-color:var(--emerald);background:color-mix(in srgb, var(--emerald) 6%, var(--surface));">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
@@ -3265,6 +3291,12 @@ function renderF0GuidesInner() {
   if (state.f0GuidesLoading) {
     return `<div style="font-size:12.5px;color:var(--muted);">Scanning zebrafish ${esc(z?.symbol || '')} CDS under Lin et al. 2025 first-half functional domain rules…</div>`;
   }
+  if (state.f0GuidesError) {
+    return `<div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>Could not reach F0 guide index</strong> (${esc(state.f0GuidesError)}) — this is a transient fetch error, not an absence of guides.</span>
+      <button type="button" class="btn btn-sm btn-primary" data-retry-f0="1">Retry</button>
+    </div>`;
+  }
   if (!fg?.topGuides?.length) {
     return `<div class="empty-state">No SpCas9 (<code>NGG</code>) F0 guide candidates mapped for ${esc(z?.symbol || 'this zebrafish ortholog')}.</div>`;
   }
@@ -3296,7 +3328,7 @@ function renderF0GuidesInner() {
     ` : ''}
     <div class="table-wrap">
       <table class="data-table" style="font-size:11.5px;">
-        <thead><tr><th>Score</th>${hasLindel ? '<th>Lindel</th>' : ''}<th>20-nt Spacer (5′→3′)</th><th>PAM / Pos</th><th>T7 IVT Motif</th><th>GC%</th><th>53-nt T7 Oligo (IVT)</th></tr></thead>
+        <thead><tr><th title="Composite Lin et al. 2025 heuristic score (sorted descending; Lindel tie-break)">Lin Score</th>${hasLindel ? '<th title="Predicted frameshift probability (shendurelab/Lindel, target ≥75)">Lindel</th>' : ''}<th>20-nt Spacer (5′→3′)</th><th>PAM / Pos</th><th>T7 IVT Motif</th><th>GC%</th><th>53-nt T7 Oligo (IVT)</th></tr></thead>
         <tbody>
           ${fg.topGuides.map((g) => `
             <tr>
@@ -3321,7 +3353,8 @@ function renderF0GuidesInner() {
     </div>
     ${pr ? `
       <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div><strong>Top-1 Flanking Genotyping Primers</strong> (${pr.amplicon_bp} bp amplicon): Fwd <code>${esc(pr.fwd)}</code> (Tm ${pr.fwd_tm}°C) · Rev <code>${esc(pr.rev)}</code> (Tm ${pr.rev_tm}°C)</div>
+        <div><strong>Top-1 Flanking Genotyping Primers</strong> (${pr.amplicon_bp} bp amplicon): Fwd <code>${esc(pr.fwd)}</code> (<span style="color:${pr.fwd_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.fwd_tm}°C</span>) · Rev <code>${esc(pr.rev)}</code> (<span style="color:${pr.rev_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.rev_tm}°C</span>)${pr.delta_tm != null ? ` · ΔTm ${pr.delta_tm}°C` : ''}</div>
+        ${pr.primerWarning ? `<div style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:11px;"><strong>⚠ ${esc(pr.primerWarning)}</strong></div>` : ''}
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.m13_fwd || pr.fwd)}">Copy M13F-Fwd</button>
           <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.rev)}">Copy Rev</button>
@@ -3372,6 +3405,12 @@ function renderPcs2Inner() {
   const p = state.pcs2;
   if (state.pcs2Loading) {
     return `<div style="font-size:12.5px;color:var(--muted);">Checking zebrafish ${esc(z?.symbol || '')} CDS against pCS2+ MCS sites (BamHI/XbaI preferred, SP6 IVT)…</div>`;
+  }
+  if (state.pcs2Error) {
+    return `<div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>Could not reach zebrafish CDS index</strong> (${esc(state.pcs2Error)}) — this is a transient fetch error, not a missing transcript.</span>
+      <button type="button" class="btn btn-sm btn-primary" data-retry-pcs2="1">Retry</button>
+    </div>`;
   }
   if (!p) {
     return `<div class="empty-state">No zebrafish CDS available for pCS2+ cloning primer design.</div>`;
@@ -3934,15 +3973,29 @@ function renderGapFillInsightsPanel() {
 
         <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-            <strong style="font-size:12.5px;">Already Made? (Alleles × PubMed)</strong>
-            <span class="pill ${litHits.length ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${litHits.length} lit-linked</span>
+            <strong style="font-size:12.5px;">Already Made? (Curated Alleles)</strong>
+            <span class="pill ${((z?.alleles?.total || 0) + (m?.alleles?.total || 0)) > 0 ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${fmtNum(z?.alleles?.total || 0)} ZFIN · ${fmtNum(m?.alleles?.total || 0)} MGI</span>
           </div>
-          ${litHits.length ? litHits.map((a) => `
-            <div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--surface-2);font-size:11px;">
-              <span class="pill pill-info" style="font-size:9px;">${esc(a.sp)}</span> <strong class="mono">${esc(a.symbol || a.name)}</strong>
-              <div style="color:var(--muted);font-size:10px;margin-top:2px;">${esc(a.litMatches[0].title)} ${a.litMatches[0].year ? `(${esc(a.litMatches[0].year)})` : ''} ${a.litMatches[0].pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(a.litMatches[0].pmid)}/" target="_blank" rel="noopener">PMID ${esc(a.litMatches[0].pmid)} ↗</a>` : ''}</div>
-            </div>
-          `).join('') : `<div style="font-size:11.5px;color:var(--muted);">No exact allele-symbol token matched the top fetched PubMed titles/abstracts for <em>${esc(z?.symbol || '')}</em> / <em>${esc(m?.symbol || '')}</em>. Check the full ZFIN/MGI allele tabs before building a new line.</div>`}
+          ${(() => {
+            const zTop = (z?.alleles?.items || []).slice(0, 4);
+            const mTop = (m?.alleles?.items || []).slice(0, 4);
+            if (!zTop.length && !mTop.length) {
+              return `<div style="font-size:11.5px;color:var(--muted);">No curated alleles returned yet from ZFIN or MGI for <em>${esc(z?.symbol || '')}</em> / <em>${esc(m?.symbol || '')}</em>.</div>`;
+            }
+            const renderList = (label, list, total, sp) => list.length ? `
+              <div style="margin-top:6px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:3px;">
+                  <strong>${label} (${fmtNum(total)} curated)</strong>
+                  <button type="button" class="btn btn-sm" style="padding:0 5px;font-size:9.5px;" data-jump-tab="${sp === 'mouse' ? 'mouse' : 'models'}">View all →</button>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                  ${list.map((a) => `<span class="pill pill-info" style="font-size:10px;" title="${esc(a.category || a.type || 'Curated allele')}">${sanitizeZfinHtml(a.symbol || a.name)}</span>`).join('')}
+                </div>
+              </div>` : '';
+            return renderList('Zebrafish / ZFIN', zTop, z?.alleles?.total || zTop.length, 'zebrafish') +
+                   renderList('Mouse / MGI', mTop, m?.alleles?.total || mTop.length, 'mouse') +
+                   `<div style="font-size:10px;color:var(--muted);margin-top:6px;">Allele symbols sourced directly from Alliance (ZFIN/MGI) curated records — open the allele tabs for allele-specific references rather than gene-level PubMed matches.</div>`;
+          })()}
         </div>
 
         <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
@@ -5080,6 +5133,18 @@ function init() {
   }
   // Bind delegated report-root click handler exactly once (avoids stacking across re-renders)
   $('report-root')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-retry-f0]')) {
+      state.f0GuidesError = null;
+      state.f0GuidesKey = '';
+      ensureF0Guides();
+      return;
+    }
+    if (e.target.closest('[data-retry-pcs2]')) {
+      state.pcs2Error = null;
+      state.pcs2Key = '';
+      ensurePcs2Primers();
+      return;
+    }
     const figBtn = e.target.closest('[data-download-fig]');
     if (figBtn && state.data) {
       const which = figBtn.dataset.downloadFig;
