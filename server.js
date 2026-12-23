@@ -2608,14 +2608,34 @@ async function loadPrecomputedF0Guides(symbol) {
     const dTm = Math.abs(fTm - rTm);
     const lowTm = fTm < 55 || rTm < 55;
     const highDelta = dTm > 5;
-    checkedPrimers = {
-      ...rawPr,
-      delta_tm: Math.round(dTm * 10) / 10,
-      primerQuality: (lowTm || highDelta) ? 'unusable_tm' : 'ok',
-      primerWarning: (lowTm || highDelta)
-        ? `Do not order as-is: ${lowTm ? `Tm < 55°C (Fwd ${fTm}°C / Rev ${rTm}°C)` : ''}${lowTm && highDelta ? ' · ' : ''}${highDelta ? `ΔTm ${dTm.toFixed(1)}°C > 5°C` : ''}. Redesign flanking primers in Primer3 (target Tm 58–62°C, ΔTm ≤ 4°C).`
-        : null,
-    };
+    if (lowTm || highDelta) {
+      // Attempt to SOLVE automatically using local GRCz12tu CDS (150–400 bp, Tm 56–65°C, ΔTm ≤ 4°C)
+      let solved = null;
+      try {
+        const cdsRec = await loadLocalZfCds(rec.symbol);
+        const targetSp = recommendedPair?.guide1?.spacer || topGuides[0]?.spacer || '';
+        if (cdsRec?.cds && targetSp) {
+          solved = redesignCdsFlankingPrimers(cdsRec.cds, targetSp);
+        }
+      } catch { /* fall through to warning */ }
+      if (solved) {
+        checkedPrimers = solved;
+      } else {
+        checkedPrimers = {
+          ...rawPr,
+          delta_tm: Math.round(dTm * 10) / 10,
+          primerQuality: 'unusable_tm',
+          primerWarning: `Do not order as-is: ${lowTm ? `Tm < 55°C (Fwd ${fTm}°C / Rev ${rTm}°C)` : ''}${lowTm && highDelta ? ' · ' : ''}${highDelta ? `ΔTm ${dTm.toFixed(1)}°C > 5°C` : ''}. No valid CDS-only pair found in 150–400 bp — design genomic flanking primers in Primer3.`,
+        };
+      }
+    } else {
+      checkedPrimers = {
+        ...rawPr,
+        delta_tm: Math.round(dTm * 10) / 10,
+        primerQuality: 'ok',
+        primerWarning: null,
+      };
+    }
   }
 
   return {
@@ -2663,6 +2683,70 @@ async function loadLocalZfCds(symbol) {
   const rec = shard[key];
   if (!rec || !rec.s) return null;
   return { symbol: key, txId: rec.tx, chrom: rec.chr, cds: rec.s.toUpperCase(), source: 'local_GRCz12tu' };
+}
+
+function redesignCdsFlankingPrimers(cds, spacer) {
+  const seq = String(cds || '').toUpperCase();
+  const sp = String(spacer || '').toUpperCase();
+  if (seq.length < 180 || sp.length < 18) return null;
+  let cutIdx = seq.indexOf(sp);
+  if (cutIdx !== -1) cutIdx += Math.max(0, sp.length - 3);
+  else {
+    const rc = revComp(sp);
+    const ri = seq.indexOf(rc);
+    if (ri === -1) return null;
+    cutIdx = ri + 3;
+  }
+  const gcPct = (s) => Math.round((([...s].filter((c) => c === 'G' || c === 'C').length) / s.length) * 1000) / 10;
+  const pickCands = (start, end) => {
+    const lo = Math.max(0, start);
+    const hi = Math.min(seq.length, end);
+    const cands = [];
+    for (let pos = lo; pos < hi - 18; pos += 2) {
+      for (const len of [20, 22, 19, 21, 23, 24, 18]) {
+        if (pos + len > hi) continue;
+        const sub = seq.slice(pos, pos + len);
+        if (/AAAA|TTTT|CCCC|GGGG/.test(sub)) continue;
+        const tm = calcOligoTm(sub);
+        const gc = gcPct(sub);
+        if (tm < 56 || tm > 65 || gc < 38 || gc > 65) continue;
+        const penalty = Math.abs(tm - 60) * 2 + Math.abs(gc - 52) * 0.15;
+        cands.push({ pos, len, seq: sub, tm, gc, penalty });
+      }
+    }
+    cands.sort((a, b) => a.penalty - b.penalty);
+    return cands.slice(0, 18);
+  };
+  const fwdCands = pickCands(cutIdx - 220, cutIdx - 45);
+  const revCands = pickCands(cutIdx + 45, cutIdx + 220);
+  let best = null;
+  for (const f of fwdCands) {
+    for (const r of revCands) {
+      const amp = (r.pos + r.len) - f.pos;
+      if (amp < 150 || amp > 400) continue;
+      const dTm = Math.abs(f.tm - r.tm);
+      if (dTm > 4.0) continue;
+      const score = f.penalty + r.penalty + dTm * 2.5 + Math.abs(amp - 240) * 0.02;
+      if (!best || score < best.score) best = { f, r, amp, dTm, score };
+    }
+  }
+  if (!best) return null;
+  const revSeq = revComp(best.r.seq);
+  return {
+    fwd: best.f.seq,
+    fwd_gc: best.f.gc,
+    fwd_tm: best.f.tm,
+    m13_fwd: `TGTAAAACGACGGCCAGT${best.f.seq}`,
+    rev: revSeq,
+    rev_gc: best.r.gc,
+    rev_tm: best.r.tm,
+    delta_tm: Math.round(best.dTm * 10) / 10,
+    amplicon_bp: best.amp,
+    primerQuality: 'ok',
+    redesigned: true,
+    source: 'GRCz12tu_CDS_auto_redesigned',
+    primerWarning: null,
+  };
 }
 
 const PCS2_VECTOR_LENGTH = 4104;
