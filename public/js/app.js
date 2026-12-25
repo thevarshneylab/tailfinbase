@@ -1092,7 +1092,7 @@ function renderComparisonCard() {
         : syms.length
         ? `<div class="empty-state">No Alliance ortholog resolved.<div style="margin-top:6px;font-size:11.5px;color:var(--ink-2);">3-species curated match: <code class="mono">${esc(syms.slice(0, 4).join(', '))}</code></div></div>`
         : `<div class="empty-state">No ortholog resolved.</div>`;
-      return `<div class="comp-card"><div class="comp-card-head"><span class="comp-species">${spName}</span></div>${hint}</div>`;
+      return `<div class="comp-card ${isMouse ? 'sp-mm' : 'sp-zf'}"><div class="comp-card-head"><span class="comp-species">${spName}</span></div>${hint}</div>`;
     }
     const varLabel = !state.parsedVariant
       ? (model.orthology?.percId ? `${model.orthology.percId.toFixed(1)}% id` : '—')
@@ -1126,10 +1126,10 @@ function renderComparisonCard() {
     `;
 
     return `
-      <div class="comp-card" style="${state.activeSpecies === (isMouse ? 'mouse' : 'zebrafish') ? 'border-color:var(--accent);' : ''}">
+      <div class="comp-card ${isMouse ? 'sp-mm' : 'sp-zf'}${state.activeSpecies === (isMouse ? 'mouse' : 'zebrafish') ? ' is-active' : ''}">
         <div class="comp-card-head">
           <div>
-            <div class="comp-species">${spName}</div>
+            <div class="comp-species"><span class="sp-dot ${isMouse ? 'sp-dot-mm' : 'sp-dot-zf'}"></span>${spName}</div>
             <div class="comp-gene">${esc(model.symbol || '—')} <span style="font-style:normal;font-size:11.5px;color:var(--muted);">${esc(model.modId || '')}</span></div>
           </div>
           <button type="button" class="btn btn-sm ${state.activeSpecies === (isMouse ? 'mouse' : 'zebrafish') ? 'btn-primary' : ''}" data-set-species="${isMouse ? 'mouse' : 'zebrafish'}">
@@ -4307,7 +4307,27 @@ function renderReport() {
   } else if (state.activeTab === 'orthology') {
     bodyHTML = `${renderGeneFamilyPanel()}${renderOhnologDiffPanel()}${renderOrthologyPanel()}`;
   } else if (state.activeTab === 'models') {
-    bodyHTML = `${renderStrategyWorkbenchPanel()}${renderDevTimingSliderPanel()}${renderAssayPlannerPanel()}${renderF0GuidesPanel()}${renderPcs2Panel()}${renderClinvarConservationPanel()}${renderFunctionalAnalysisPanel()}${renderPhenotypeConcordancePanel()}${renderIMPCPanel(false)}${renderPartnerModelsPanel()}${renderAllelesAndModelsPanel(false)}`;
+    bodyHTML = `
+      <nav class="section-jumpbar" aria-label="Models and design section navigation">
+        <span class="jumpbar-lbl">Jump to:</span>
+        <a class="jump-pill" href="#sec-strategy">Strategy</a>
+        <a class="jump-pill" href="#sec-assays">Assays</a>
+        <a class="jump-pill" href="#sec-f0">F0 gRNA</a>
+        <a class="jump-pill" href="#sec-pcs2">pCS2+</a>
+        <a class="jump-pill" href="#sec-atlas">Atlas</a>
+        <a class="jump-pill" href="#sec-functional">Functional</a>
+        <a class="jump-pill" href="#sec-phenotypes">Phenotypes</a>
+        <a class="jump-pill" href="#sec-alleles">Alleles</a>
+      </nav>
+      <div id="sec-strategy" class="jump-anchor">${renderStrategyWorkbenchPanel()}${renderDevTimingSliderPanel()}</div>
+      <div id="sec-assays" class="jump-anchor">${renderAssayPlannerPanel()}</div>
+      <div id="sec-f0" class="jump-anchor">${renderF0GuidesPanel()}</div>
+      <div id="sec-pcs2" class="jump-anchor">${renderPcs2Panel()}</div>
+      <div id="sec-atlas" class="jump-anchor">${renderClinvarConservationPanel()}</div>
+      <div id="sec-functional" class="jump-anchor">${renderFunctionalAnalysisPanel()}</div>
+      <div id="sec-phenotypes" class="jump-anchor">${renderPhenotypeConcordancePanel()}${renderIMPCPanel(false)}</div>
+      <div id="sec-alleles" class="jump-anchor">${renderPartnerModelsPanel()}${renderAllelesAndModelsPanel(false)}</div>
+    `;
   } else if (state.activeTab === 'expression') {
     bodyHTML = `${renderDevTimingSliderPanel()}${renderOhnologDiffPanel()}${renderTissueCrosswalkPanel()}${renderDaniocellPanel(false)}${renderMouseDevPanel()}${renderExpressionPanel()}${renderGTExAndHPAPanel(false)}`;
   } else if (state.activeTab === 'network') {
@@ -4320,8 +4340,8 @@ function renderReport() {
         <div style="min-width:0;flex:1;">
           <div class="gene-title-row">
             <h1 class="gene-h1">${esc(h.symbol || state.query)}</h1>
-            ${z?.symbol ? `<span class="gene-arrow">↔</span><span class="gene-zf-title">${esc(z.symbol)}</span>` : ''}
-            ${m?.symbol ? `<span class="gene-arrow">·</span><span class="gene-zf-title" style="color:var(--amber);">${esc(m.symbol)}</span>` : ''}
+            ${z?.symbol ? `<span class="gene-arrow">↔</span><span class="gene-zf-title" style="color:#0891b2;">${esc(z.symbol)}</span>` : ''}
+            ${m?.symbol ? `<span class="gene-arrow">·</span><span class="gene-zf-title" style="color:#ea580c;">${esc(m.symbol)}</span>` : ''}
             ${d.hasOhnologDuplication ? `<span class="pill pill-warn">${d.zebrafishOrthologs.length} zebrafish ohnologs</span>` : ''}
           </div>
           <div class="gene-fullname">${esc(h.name || active?.name || '')}</div>

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css?v=25" />
+  <link rel="stylesheet" href="/css/styles.css?v=26" />
   <script src="/vendor/3Dmol-min.js" defer></script>
 </head>
 <body>
@@ -32,7 +32,7 @@
           <input id="topbar-gene-input" class="input" type="text" placeholder="Human, zebrafish, or mouse gene (e.g. TP53, Trp53, scn1lab)" aria-label="Search gene" />
           <div id="topbar-suggest" class="suggest-menu" role="listbox"></div>
         </div>
-        <input id="topbar-variant-input" class="input input-variant" type="text" placeholder="p.R175H" aria-label="Optional protein variant" />
+        <input id="topbar-variant-input" class="input input-variant" type="text" placeholder="p.R175H / c. / rsID" aria-label="Optional variant" />
         <button type="submit" class="btn btn-primary">Search</button>
       </form>
 
@@ -47,14 +47,14 @@
           <span>Share</span>
         </button>
 
-        <button type="button" id="provenance-toggle" class="btn hidden" title="Data freshness, source status & release provenance">
+        <button type="button" id="provenance-toggle" class="btn btn-compact hidden" title="Data freshness, source status & release provenance">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Sources</span>
+          <span class="compact-label">Sources</span>
         </button>
 
-        <button type="button" id="api-docs-toggle" class="btn" title="REST API documentation & schema">
+        <button type="button" id="api-docs-toggle" class="btn btn-compact" title="REST API documentation & schema">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          <span>API</span>
+          <span class="compact-label">API</span>
         </button>
 
         <button type="button" id="bookmarks-toggle" class="btn" title="Saved gene panel">
@@ -102,58 +102,115 @@
             <div id="hero-suggest" class="suggest-menu" role="listbox"></div>
           </div>
           <div>
-            <label for="hero-variant-input" class="field-label">Human protein variant (optional)</label>
-            <input id="hero-variant-input" class="input mono" type="text" placeholder="e.g. p.R175H or p.Arg248Trp" />
+            <label for="hero-variant-input" class="field-label">Variant (optional)</label>
+            <input id="hero-variant-input" class="input mono" type="text" placeholder="p.R175H, c.4338+1G&gt;A, rsID, or VCV" />
           </div>
           <button type="submit" id="hero-submit-btn" class="btn btn-primary">Compare Models</button>
         </div>
       </form>
       <div class="hero-hint">
-        Supports human (HGNC), zebrafish (ZFIN), and mouse (MGI) gene symbols, 1- or 3-letter HGVS protein changes, and automatic cross-species ortholog lookup.
+        Supports human (HGNC), zebrafish (ZFIN), and mouse (MGI) genes plus protein (<code>p.</code>), coding/splice (<code>c.</code>), genomic (<code>g.</code>), <code>rsID</code>, and ClinVar <code>VCV</code> variants.
       </div>
     </div>
+
+    <!-- Precomputed Atlas Headline Metrics Strip -->
+    <section class="hero-metrics-strip" aria-label="Vertebrate Modelability Atlas metrics">
+      <div class="hero-metric">
+        <div class="hero-metric-val">3.63M</div>
+        <div class="hero-metric-lbl">ClinVar coding variants<br />across 18,644 genes</div>
+      </div>
+      <div class="hero-metric hero-metric-mm">
+        <div class="hero-metric-val">79.7%</div>
+        <div class="hero-metric-lbl">Mouse <code>GRCm39</code> conserved<br />+ PAM-reachable VUS</div>
+      </div>
+      <div class="hero-metric hero-metric-zf">
+        <div class="hero-metric-val">48.8%</div>
+        <div class="hero-metric-lbl">Zebrafish <code>GRCz12tu</code> conserved<br />+ PAM-reachable VUS</div>
+      </div>
+      <div class="hero-metric hero-metric-cta">
+        <a class="btn btn-sm btn-primary" href="/api/modelability-atlas/download" download>Download Atlas (CSV.gz)</a>
+        <div class="hero-metric-lbl">Open access · Zero login · Zero cookies</div>
+      </div>
+    </section>
 
     <section class="examples-block" aria-label="Curated rare disease gene examples">
       <div class="examples-title">Try a rare-disease paradigm</div>
       <div id="example-chips" class="examples-grid"></div>
     </section>
 
-    <section class="sources-strip" aria-label="Live integrated databases">
-      <div class="examples-title">Precomputed vertebrate modelability atlas · GRCz12tu F0 &amp; knock-in feasibility (ABE/CBE, pegRNA, ssODN) · pCS2+ cloning engine (zero login, zero cookies)</div>
-      <div class="sources-list">
-        <span class="source-pill">Alliance (ZFIN &amp; MGI)</span>
-        <span class="source-pill">OMIM Summaries</span>
-        <span class="source-pill">PanelApp (GEL)</span>
-        <span class="source-pill">GenCC Validity</span>
-        <span class="source-pill">Orphanet</span>
-        <span class="source-pill">IMPC (mousephenotype.org)</span>
-        <span class="source-pill">GTEx v8</span>
-        <span class="source-pill">Human Protein Atlas</span>
-        <span class="source-pill">AlphaFold 3D</span>
-        <span class="source-pill">AlphaMissense / REVEL / CADD</span>
-        <span class="source-pill">Monarch HPO</span>
-        <span class="source-pill">Reactome Pathways</span>
-        <span class="source-pill">Ensembl Compara</span>
-        <span class="source-pill">gnomAD v4</span>
-        <span class="source-pill">OpenTargets Drugs</span>
-        <span class="source-pill">NCBI ClinVar</span>
-        <span class="source-pill">UniProtKB</span>
-        <span class="source-pill">InterPro / Pfam</span>
-        <span class="source-pill">Daniocell (scRNA-Seq)</span>
-        <span class="source-pill">Bgee v2 RNA-Seq</span>
-        <span class="source-pill">STRING DB</span>
-        <span class="source-pill">NCBI PubMed</span>
-        <span class="source-pill">ClinGen / OMIM / ZIRC / JAX Links</span>
+    <section class="capabilities-section" aria-label="Core computational capabilities">
+      <div class="examples-title">Core computational engines</div>
+      <div class="cap-grid">
+        <div class="cap-card cap-zf">
+          <div class="cap-title">Vertebrate Modelability Atlas</div>
+          <div class="cap-desc">Precomputed 3-species orthology (1:1:1 vs. teleost ohnologs), residue conservation, ClinGen dosage, and apples-to-apples SpCas9 PAM reachability.</div>
+        </div>
+        <div class="cap-card cap-navy">
+          <div class="cap-title">F0 Crispant, Knock-In &amp; RFLP Design</div>
+          <div class="cap-desc">Lindel-scored <code>GRCz12tu</code> F0 guide pairs, auto-solved genotyping primers, ABE/CBE/pegRNA/ssODN knock-in verdicts, and agarose-gel RFLP digest checks.</div>
+        </div>
+        <div class="cap-card cap-indigo">
+          <div class="cap-title">3-Species AlphaFold 3D &amp; MaveDB</div>
+          <div class="cap-desc">Interactive human/zebrafish/mouse 3D structural superposition, per-residue backbone divergence (Å), ClinVar VUS triage, and live MaveDB DMS lookup.</div>
+        </div>
+        <div class="cap-card cap-mm">
+          <div class="cap-title">pCS2+ Cloning &amp; HPO → Assays</div>
+          <div class="cap-desc">Automated SP6 rescue primers with GenBank &amp; IDT CSV export, wobble-resistant rescue CDS, and OMIM/HPO-seeded zebrafish &amp; mouse assay protocols.</div>
+        </div>
       </div>
+
+      <details class="sources-details">
+        <summary>23 integrated public sources (Alliance ZFIN/MGI, ClinVar, gnomAD v4, IMPC, Daniocell, AlphaFold, MaveDB…) ▾</summary>
+        <div class="sources-list" style="margin-top:10px;">
+          <span class="source-pill">Alliance (ZFIN &amp; MGI)</span>
+          <span class="source-pill">OMIM Summaries</span>
+          <span class="source-pill">PanelApp (GEL)</span>
+          <span class="source-pill">GenCC Validity</span>
+          <span class="source-pill">Orphanet</span>
+          <span class="source-pill">IMPC (mousephenotype.org)</span>
+          <span class="source-pill">GTEx v8</span>
+          <span class="source-pill">Human Protein Atlas</span>
+          <span class="source-pill">AlphaFold 3D</span>
+          <span class="source-pill">MaveDB (DMS)</span>
+          <span class="source-pill">AlphaMissense / REVEL / CADD</span>
+          <span class="source-pill">Monarch HPO</span>
+          <span class="source-pill">Reactome Pathways</span>
+          <span class="source-pill">Ensembl Compara</span>
+          <span class="source-pill">gnomAD v4</span>
+          <span class="source-pill">OpenTargets Drugs</span>
+          <span class="source-pill">NCBI ClinVar</span>
+          <span class="source-pill">UniProtKB</span>
+          <span class="source-pill">InterPro / Pfam</span>
+          <span class="source-pill">Daniocell (scRNA-Seq)</span>
+          <span class="source-pill">Bgee v2 RNA-Seq</span>
+          <span class="source-pill">STRING DB</span>
+          <span class="source-pill">NCBI PubMed</span>
+        </div>
+      </details>
     </section>
   </main>
 
   <!-- Active Gene Workspace -->
   <main id="workspace-view" class="workspace hidden">
     <div id="loading-state" class="loading-banner hidden">
-      <div class="spinner" aria-hidden="true"></div>
-      <div id="loading-title" style="font-weight: 600; font-size: 15px;">Aggregating human, zebrafish &amp; mouse genomics data…</div>
-      <div class="loading-steps">Querying MyGene, Ensembl Compara, Alliance (ZFIN &amp; MGI), OMIM/UniProt, PanelApp, Orphanet, IMPC, Daniocell, GTEx v8, HPA, AlphaFold, InterPro/Pfam, gnomAD v4, OpenTargets, ClinVar, Bgee v2, STRING &amp; PubMed</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
+        <div class="spinner" aria-hidden="true"></div>
+        <div id="loading-title" style="font-weight:600;font-size:15px;">Computing zebrafish &amp; mouse modelability report…</div>
+      </div>
+      <div class="loading-stage-pills">
+        <span class="loading-pill">1. Orthology &amp; Atlas</span>
+        <span class="loading-pill">2. Clinical &amp; Variants</span>
+        <span class="loading-pill">3. 3D Structure &amp; DMS</span>
+        <span class="loading-pill">4. F0 / Knock-In / pCS2+</span>
+      </div>
+      <div class="loading-skeleton-grid" aria-hidden="true">
+        <div class="skel-bar skel-lg"></div>
+        <div class="skel-row">
+          <div class="skel-card"></div>
+          <div class="skel-card"></div>
+        </div>
+        <div class="skel-bar skel-md"></div>
+      </div>
     </div>
 
     <div id="error-state" class="error-card hidden"></div>
@@ -200,6 +257,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/js/app.js?v=22"></script>
+  <script type="module" src="/js/app.js?v=23"></script>
 </body>
 </html>
