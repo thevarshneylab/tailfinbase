@@ -666,16 +666,16 @@ async function ensureDualOhnologGuides() {
 }
 
 function renderDualOhnologInner() {
-  if (state.dualOhnologLoading) return `<div style="font-size:11px;color:var(--muted);">Scanning local GRCz12tu CDS for shared spacers…</div>`;
+  if (state.dualOhnologLoading) return `<div style="font-size:12px;color:var(--muted);">Scanning local GRCz12tu CDS for shared spacers…</div>`;
   const dd = state.dualOhnologData;
-  if (!dd) return `<div style="font-size:11px;color:var(--muted);">No local CDS pair scan available for these ohnologs.</div>`;
+  if (!dd) return `<div style="font-size:12px;color:var(--muted);">No local CDS pair scan available for these ohnologs.</div>`;
   if (!dd.sharedCount) {
-    return `<div style="font-size:11px;color:var(--ink-2);">${esc(dd.note)}</div>`;
+    return `<div style="font-size:12px;color:var(--ink-2);">${esc(dd.note)}</div>`;
   }
   return `
-    <div style="font-size:11px;color:var(--emerald);font-weight:600;margin-bottom:5px;">${esc(dd.note)}</div>
+    <div style="font-size:12px;color:var(--emerald);font-weight:600;margin-bottom:5px;">${esc(dd.note)}</div>
     <div class="table-wrap">
-      <table class="data-table" style="font-size:10.5px;">
+      <table class="data-table" style="font-size:11.5px;">
         <thead><tr><th>Shared 20-nt Spacer</th><th>${esc(dd.a.symbol)}</th><th>${esc(dd.b.symbol)}</th><th>GC%</th><th></th></tr></thead>
         <tbody>
           ${(dd.guides || []).slice(0, 4).map((g) => `
@@ -684,7 +684,7 @@ function renderDualOhnologInner() {
               <td class="mono">${g.pctA}% (${esc(g.pamA)})</td>
               <td class="mono">${g.pctB}% (${esc(g.pamB)})</td>
               <td class="mono">${g.gcPct}%${g.hasPolyT ? ' <span style="color:var(--crimson);">TTTT</span>' : ''}</td>
-              <td><button type="button" class="btn btn-sm" style="padding:0 5px;font-size:9px;" data-copy-text="${esc(g.spacer)}">Copy</button></td>
+              <td><button type="button" class="btn btn-sm" style="padding:0 5px;font-size:11px;" data-copy-text="${esc(g.spacer)}">Copy</button></td>
             </tr>
           `).join('')}
         </tbody>
@@ -721,24 +721,24 @@ async function ensureMaveDB() {
 
 function renderMaveDBInner() {
   const sym = state.data?.human?.symbol || '';
-  if (state.mavedbLoading) return `<span style="font-size:11px;color:var(--muted);">Checking MaveDB for published DMS / saturation mutagenesis datasets for ${esc(sym)}…</span>`;
-  if (state.mavedbError) return `<span style="font-size:11px;color:var(--amber);">MaveDB lookup unavailable (${esc(state.mavedbError)}) — check <a href="https://www.mavedb.org/search/?search=${encodeURIComponent(sym)}" target="_blank" rel="noopener">mavedb.org ↗</a>.</span>`;
+  if (state.mavedbLoading) return `<span style="font-size:12px;color:var(--muted);">Checking MaveDB for published DMS / saturation mutagenesis datasets for ${esc(sym)}…</span>`;
+  if (state.mavedbError) return `<span style="font-size:12px;color:var(--amber);">MaveDB lookup unavailable (${esc(state.mavedbError)}) — check <a href="https://www.mavedb.org/search/?search=${encodeURIComponent(sym)}" target="_blank" rel="noopener">mavedb.org ↗</a>.</span>`;
   const m = state.mavedb;
   if (!m || !m.experiments?.length) {
-    return `<span style="font-size:11px;color:var(--muted);"><strong>MaveDB / DMS:</strong> No published saturation-mutagenesis score set matched <strong>${esc(sym)}</strong> — variant likely untested at scale (<a href="https://www.mavedb.org/search/?search=${encodeURIComponent(sym)}" target="_blank" rel="noopener">search MaveDB ↗</a>).</span>`;
+    return `<span style="font-size:12px;color:var(--muted);"><strong>MaveDB / DMS:</strong> No published saturation-mutagenesis score set matched <strong>${esc(sym)}</strong> — variant likely untested at scale (<a href="https://www.mavedb.org/search/?search=${encodeURIComponent(sym)}" target="_blank" rel="noopener">search MaveDB ↗</a>).</span>`;
   }
   return `
-    <div style="font-size:11px;margin-bottom:5px;">
-      <span class="pill pill-good" style="font-size:9.5px;">✓ ${m.total} MaveDB DMS experiment${m.total === 1 ? '' : 's'}</span>
+    <div style="font-size:12px;margin-bottom:5px;">
+      <span class="pill pill-good" style="font-size:11px;">✓ ${m.total} MaveDB DMS experiment${m.total === 1 ? '' : 's'}</span>
       <strong style="margin-left:5px;">Existing deep mutational scanning datasets for ${esc(sym)}:</strong>
       <span style="color:var(--muted);">(check before duplicating a variant in vivo!)</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;">
       ${m.experiments.slice(0, 4).map((e) => `
         <a href="${esc(e.url)}" target="_blank" rel="noopener" style="display:block;padding:6px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);text-decoration:none;color:inherit;">
-          <div style="font-size:11px;font-weight:600;color:var(--accent);">${esc(e.title)} ↗</div>
-          ${e.shortDescription ? `<div style="font-size:10px;color:var(--muted);margin-top:2px;">${esc(e.shortDescription.slice(0, 120))}${e.shortDescription.length > 120 ? '…' : ''}</div>` : ''}
-          <div class="mono" style="font-size:9px;color:var(--muted);margin-top:2px;">${esc(e.urn)}${e.scoreSetUrns?.length ? ` · ${e.scoreSetUrns.length} score set${e.scoreSetUrns.length === 1 ? '' : 's'}` : ''}</div>
+          <div style="font-size:12px;font-weight:600;color:var(--accent);">${esc(e.title)} ↗</div>
+          ${e.shortDescription ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(e.shortDescription.slice(0, 120))}${e.shortDescription.length > 120 ? '…' : ''}</div>` : ''}
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(e.urn)}${e.scoreSetUrns?.length ? ` · ${e.scoreSetUrns.length} score set${e.scoreSetUrns.length === 1 ? '' : 's'}` : ''}</div>
         </a>
       `).join('')}
     </div>
@@ -1046,7 +1046,7 @@ function renderBookmarksBadge() {
           ${b.variant ? `<span class="pill pill-accent mono">${esc(b.variant)}</span>` : ''}
           ${b.hasWgd ? `<span class="pill pill-warn">WGD</span>` : ''}
         </div>
-        <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">
           ${b.zfSymbol ? `Zebrafish <em>${esc(b.zfSymbol)}</em>${b.zfId ? ` (${b.zfId.toFixed(0)}%)` : ''}` : ''}
           ${b.zfSymbol && b.mmSymbol ? ' · ' : ''}
           ${b.mmSymbol ? `Mouse <em>${esc(b.mmSymbol)}</em>${b.mmId ? ` (${b.mmId.toFixed(0)}%)` : ''}` : ''}
@@ -1088,9 +1088,9 @@ function renderComparisonCard() {
       const structOnly = isMouse ? o3?.mmStructOnly : o3?.zfStructOnly;
       const syms = isMouse ? (o3?.mmSymbols || []) : (o3?.zfSymbols || []);
       const hint = structOnly
-        ? `<div class="empty-state">No sequence-based ortholog resolved.<div style="margin-top:6px;"><span class="pill pill-warn" style="font-size:10px;">Structural candidate only</span> in 3-species curated table.</div></div>`
+        ? `<div class="empty-state">No sequence-based ortholog resolved.<div style="margin-top:6px;"><span class="pill pill-warn" style="font-size:11.5px;">Structural candidate only</span> in 3-species curated table.</div></div>`
         : syms.length
-        ? `<div class="empty-state">No Alliance ortholog resolved.<div style="margin-top:6px;font-size:11.5px;color:var(--ink-2);">3-species curated match: <code class="mono">${esc(syms.slice(0, 4).join(', '))}</code></div></div>`
+        ? `<div class="empty-state">No Alliance ortholog resolved.<div style="margin-top:6px;font-size:12.5px;color:var(--ink-2);">3-species curated match: <code class="mono">${esc(syms.slice(0, 4).join(', '))}</code></div></div>`
         : `<div class="empty-state">No ortholog resolved.</div>`;
       return `<div class="comp-card ${isMouse ? 'sp-mm' : 'sp-zf'}"><div class="comp-card-head"><span class="comp-species">${spName}</span></div>${hint}</div>`;
     }
@@ -1109,8 +1109,8 @@ function renderComparisonCard() {
     const suitHTML = `
       <div class="suit-box">
         <div class="suit-head">
-          <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">Suitability Score</span>
-          <span class="suit-score-num" style="color:${suitCol};">${suit.total}<span style="font-size:11px;color:var(--subtle);font-weight:500;">/100</span></span>
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">Suitability Score</span>
+          <span class="suit-score-num" style="color:${suitCol};">${suit.total}<span style="font-size:12px;color:var(--subtle);font-weight:500;">/100</span></span>
         </div>
         <div class="suit-bars">
           ${suit.parts.map((p) => `
@@ -1130,7 +1130,7 @@ function renderComparisonCard() {
         <div class="comp-card-head">
           <div>
             <div class="comp-species"><span class="sp-dot ${isMouse ? 'sp-dot-mm' : 'sp-dot-zf'}"></span>${spName}</div>
-            <div class="comp-gene">${esc(model.symbol || '—')} <span style="font-style:normal;font-size:11.5px;color:var(--muted);">${esc(model.modId || '')}</span></div>
+            <div class="comp-gene">${esc(model.symbol || '—')} <span style="font-style:normal;font-size:12.5px;color:var(--muted);">${esc(model.modId || '')}</span></div>
           </div>
           <button type="button" class="btn btn-sm ${state.activeSpecies === (isMouse ? 'mouse' : 'zebrafish') ? 'btn-primary' : ''}" data-set-species="${isMouse ? 'mouse' : 'zebrafish'}">
             Inspect ${isMouse ? 'Mouse' : 'Zebrafish'}
@@ -1140,22 +1140,22 @@ function renderComparisonCard() {
           <div class="comp-stat">
             <div class="comp-stat-lbl">Ortholog / WGD</div>
             <div class="comp-stat-val" style="color:${hasDup ? 'var(--amber)' : 'var(--emerald)'};">1 : ${mult}</div>
-            <div style="font-size:11px;color:var(--muted);">${model.orthology?.allianceScore != null ? `${model.orthology.allianceScore}/${model.orthology.allianceTotal} algos` : esc(model.orthology?.orthologyType || '')}</div>
+            <div style="font-size:12px;color:var(--muted);">${model.orthology?.allianceScore != null ? `${model.orthology.allianceScore}/${model.orthology.allianceTotal} algos` : esc(model.orthology?.orthologyType || '')}</div>
           </div>
           <div class="comp-stat">
             <div class="comp-stat-lbl">${state.parsedVariant ? `Variant ${esc(state.parsedVariant.label)}` : 'Protein Identity'}</div>
             <div class="comp-stat-val" style="color:${varTone || 'var(--ink)'};font-size:${state.parsedVariant ? '13.5px' : '15px'};">${esc(varLabel)}</div>
-            <div style="font-size:11px;color:var(--muted);">${esc(varSub)}</div>
+            <div style="font-size:12px;color:var(--muted);">${esc(varSub)}</div>
           </div>
           <div class="comp-stat">
             <div class="comp-stat-lbl">Curated Alleles</div>
             <div class="comp-stat-val">${fmtNum(model.alleles?.total ?? 0)}</div>
-            <div style="font-size:11px;color:var(--muted);">${db} records</div>
+            <div style="font-size:12px;color:var(--muted);">${db} records</div>
           </div>
           <div class="comp-stat">
             <div class="comp-stat-lbl">Phenotypes / Models</div>
-            <div class="comp-stat-val">${fmtNum(model.phenotypes?.total ?? 0)} <span style="font-weight:400;color:var(--muted);font-size:12px;">/ ${fmtNum(model.models?.total ?? 0)}</span></div>
-            <div style="font-size:11px;color:var(--muted);">${isMouse ? 'MP ontology' : 'ZFA/EQ ontology'}</div>
+            <div class="comp-stat-val">${fmtNum(model.phenotypes?.total ?? 0)} <span style="font-weight:400;color:var(--muted);font-size:13px;">/ ${fmtNum(model.models?.total ?? 0)}</span></div>
+            <div style="font-size:12px;color:var(--muted);">${isMouse ? 'MP ontology' : 'ZFA/EQ ontology'}</div>
           </div>
         </div>
         ${suitHTML}
@@ -1243,7 +1243,7 @@ function renderVariantPanel(compact = false) {
     }
     const { hit, refMatchesSeq, expectedRef, flankPct, verdict, verdictTitle, verdictDetail } = aln;
     const refWarn = !refMatchesSeq
-      ? `<div style="margin-top:3px;font-size:11.5px;color:var(--crimson);"><strong>Isoform note:</strong> Entered ref <code>${esc(expectedRef)}</code>, canonical position ${hit.hPos} is <code>${esc(hit.hAA)}</code>.</div>`
+      ? `<div style="margin-top:3px;font-size:12.5px;color:var(--crimson);"><strong>Isoform note:</strong> Entered ref <code>${esc(expectedRef)}</code>, canonical position ${hit.hPos} is <code>${esc(hit.hAA)}</code>.</div>`
       : '';
     const domBadges = hitDomains.length
       ? `<div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:5px;">${hitDomains.slice(0, 3).map((dom) => {
@@ -1283,8 +1283,8 @@ function renderVariantPanel(compact = false) {
             const mid = Math.round((dom.start + dom.end) / 2);
             return `<tr style="${isHit ? 'background:var(--accent-soft);' : ''}">
               <td style="font-weight:600;">${esc(dom.description || dom.type)} ${isHit ? '<span class="pill pill-accent" style="margin-left:4px;">Variant here</span>' : ''}</td>
-              <td class="mono" style="font-size:11.5px;white-space:nowrap;">${dom.id ? `<a href="https://www.ebi.ac.uk/interpro/entry/pfam/${encodeURIComponent(dom.id)}" target="_blank" rel="noopener">${esc(dom.source)} ${esc(dom.id)}</a>` : esc(dom.source)}</td>
-              <td class="mono" style="white-space:nowrap;font-size:12px;">${dom.start}–${dom.end} <span style="color:var(--muted);">(${dom.end - dom.start + 1})</span></td>
+              <td class="mono" style="font-size:12.5px;white-space:nowrap;">${dom.id ? `<a href="https://www.ebi.ac.uk/interpro/entry/pfam/${encodeURIComponent(dom.id)}" target="_blank" rel="noopener">${esc(dom.source)} ${esc(dom.id)}</a>` : esc(dom.source)}</td>
+              <td class="mono" style="white-space:nowrap;font-size:13px;">${dom.start}–${dom.end} <span style="color:var(--muted);">(${dom.end - dom.start + 1})</span></td>
               <td>${zPct != null ? `<span class="score-bar-inline"><span class="score-track"><span class="score-fill" style="width:${zPct}%;background:${zPct >= 75 ? 'var(--emerald)' : zPct >= 50 ? 'var(--accent)' : 'var(--amber)'};"></span></span><span class="mono">${zPct}%</span></span>` : '—'}</td>
               <td>${mPct != null ? `<span class="score-bar-inline"><span class="score-track"><span class="score-fill" style="width:${mPct}%;background:${mPct >= 85 ? 'var(--emerald)' : mPct >= 60 ? 'var(--accent)' : 'var(--amber)'};"></span></span><span class="mono">${mPct}%</span></span>` : '—'}</td>
               <td><button type="button" class="btn btn-sm" data-align-pos="${mid}">Jump</button></td>
@@ -1376,29 +1376,29 @@ function renderGenotypingSlot() {
   const pv = state.parsedVariant;
   if (!pv?.pos) return '';
   if (state.genotypingLoading) {
-    return `<div class="msa-box" style="font-size:12px;color:var(--muted);">Designing flanking genotyping PCR primers &amp; scanning RFLP restriction sites…</div>`;
+    return `<div class="msa-box" style="font-size:13px;color:var(--muted);">Designing flanking genotyping PCR primers &amp; scanning RFLP restriction sites…</div>`;
   }
   const gt = state.genotypingData;
   if (!gt || (!gt.human && !gt.zebrafish && !gt.mouse)) return '';
   const card = (info, label) => {
     if (!info) return '';
     const rflpHtml = info.rflp?.length
-      ? info.rflp.map((r) => `<span class="pill ${r.change === 'gained' ? 'pill-good' : 'pill-warn'}" style="font-size:9.5px;">${esc(r.enzyme)} ${r.change === 'gained' ? '+GAINED' : '−LOST'} (${esc(r.site)})</span>`).join(' ')
-      : `<span style="font-size:10.5px;color:var(--muted);">No common RFLP site gained/lost — use fragment CE or ICE/CRISPResso2</span>`;
+      ? info.rflp.map((r) => `<span class="pill ${r.change === 'gained' ? 'pill-good' : 'pill-warn'}" style="font-size:11px;">${esc(r.enzyme)} ${r.change === 'gained' ? '+GAINED' : '−LOST'} (${esc(r.site)})</span>`).join(' ')
+      : `<span style="font-size:11.5px;color:var(--muted);">No common RFLP site gained/lost — use fragment CE or ICE/CRISPResso2</span>`;
     return `
       <div class="edit-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
           <span class="insilico-lbl">${label} (~${info.ampliconBp} bp)</span>
-          <span class="pill pill-info" style="font-size:9.5px;">F ${info.forward.gcPct}% / R ${info.reverse.gcPct}% GC</span>
+          <span class="pill pill-info" style="font-size:11px;">F ${info.forward.gcPct}% / R ${info.reverse.gcPct}% GC</span>
         </div>
         <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
-          <span class="mono" style="font-size:10px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;">F: ${esc(info.forward.seq)} (${info.forward.tm}°C)</span>
-          <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9.5px;" data-copy-text="${esc(info.forward.seq)}">Copy</button>
-          <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9.5px;" data-copy-text="${esc(info.m13Forward)}" title="M13F-tagged forward primer for capillary CE">M13F</button>
+          <span class="mono" style="font-size:11.5px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;">F: ${esc(info.forward.seq)} (${info.forward.tm}°C)</span>
+          <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:11px;" data-copy-text="${esc(info.forward.seq)}">Copy</button>
+          <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:11px;" data-copy-text="${esc(info.m13Forward)}" title="M13F-tagged forward primer for capillary CE">M13F</button>
         </div>
         <div style="display:flex;align-items:center;gap:4px;margin-top:3px;">
-          <span class="mono" style="font-size:10px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;">R: ${esc(info.reverse.seq)} (${info.reverse.tm}°C)</span>
-          <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9.5px;" data-copy-text="${esc(info.reverse.seq)}">Copy</button>
+          <span class="mono" style="font-size:11.5px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;">R: ${esc(info.reverse.seq)} (${info.reverse.tm}°C)</span>
+          <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:11px;" data-copy-text="${esc(info.reverse.seq)}">Copy</button>
         </div>
         <div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">${rflpHtml}</div>
       </div>
@@ -1408,7 +1408,7 @@ function renderGenotypingSlot() {
     <div class="msa-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
         <strong style="font-size:12.5px;">Endogenous Genotyping PCR &amp; RFLP Assay Designer</strong>
-        <span style="font-size:10.5px;color:var(--muted);">Amplicon for ICE / CRISPResso2 / capillary CE · verify exon boundaries before ordering</span>
+        <span style="font-size:11.5px;color:var(--muted);">Amplicon for ICE / CRISPResso2 / capillary CE · verify exon boundaries before ordering</span>
       </div>
       <div class="edit-grid">
         ${card(gt.zebrafish, 'Zebrafish')}
@@ -1439,9 +1439,9 @@ function renderCompHetSlot() {
     <div class="msa-box" style="border-color:var(--accent-border);background:var(--accent-soft);">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
         <strong style="font-size:12.5px;">Compound Heterozygous (<em>in trans</em>) Comparison</strong>
-        <span class="pill ${sameDom ? 'pill-warn' : 'pill-info'}" style="font-size:10px;">${sameDom ? `Both in ${esc(d1)}` : 'Different domains / regions'} · Δ${Math.abs(pv1.pos - pv2.pos)} aa</span>
+        <span class="pill ${sameDom ? 'pill-warn' : 'pill-info'}" style="font-size:11.5px;">${sameDom ? `Both in ${esc(d1)}` : 'Different domains / regions'} · Δ${Math.abs(pv1.pos - pv2.pos)} aa</span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:11.5px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:12.5px;">
         <div class="edit-card">
           <strong class="mono">Allele 1: ${esc(pv1.label || state.variantRaw)}</strong>
           <div>Domain: <strong>${esc(d1)}</strong></div>
@@ -1453,7 +1453,7 @@ function renderCompHetSlot() {
           <div>ZF: ${z2?.conserved ? '✓ conserved' : 'divergent'} · MM: ${m2?.conserved ? '✓ conserved' : 'divergent'}</div>
         </div>
       </div>
-      <div style="font-size:11px;color:var(--ink-2);margin-top:6px;"><strong>Biallelic assay tip:</strong> In F0 zebrafish KO rescue, test <em>Allele 1 alone</em>, <em>Allele 2 alone</em>, and <em>50:50 co-injection</em> to detect hypomorphic vs. complete-loss synergy.</div>
+      <div style="font-size:12px;color:var(--ink-2);margin-top:6px;"><strong>Biallelic assay tip:</strong> In F0 zebrafish KO rescue, test <em>Allele 1 alone</em>, <em>Allele 2 alone</em>, and <em>50:50 co-injection</em> to detect hypomorphic vs. complete-loss synergy.</div>
     </div>
   `;
 }
@@ -1470,17 +1470,17 @@ function renderPtmAndVusSlot() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px;">
       ${ptms.length ? `
         <div class="msa-box" style="margin-top:0;border-color:color-mix(in srgb, var(--amber) 45%, transparent);">
-          <strong style="font-size:12px;">PTM / Disulfide / Active-Site Overlay (±3 aa)</strong>
-          <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px;font-size:11px;">
-            ${ptms.map((p) => `<div><span class="pill ${p.dist === 0 ? 'pill-bad' : 'pill-warn'}" style="font-size:9.5px;">${p.dist === 0 ? 'DIRECT HIT' : `±${p.dist} aa`}</span> <strong>${esc(p.type)}</strong> (aa ${p.start}${p.end > p.start ? `–${p.end}` : ''}): ${esc(p.description)}</div>`).join('')}
+          <strong style="font-size:13px;">PTM / Disulfide / Active-Site Overlay (±3 aa)</strong>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px;font-size:12px;">
+            ${ptms.map((p) => `<div><span class="pill ${p.dist === 0 ? 'pill-bad' : 'pill-warn'}" style="font-size:11px;">${p.dist === 0 ? 'DIRECT HIT' : `±${p.dist} aa`}</span> <strong>${esc(p.type)}</strong> (aa ${p.start}${p.end > p.start ? `–${p.end}` : ''}): ${esc(p.description)}</div>`).join('')}
           </div>
         </div>
       ` : ''}
       ${vus.length ? `
         <div class="msa-box" style="margin-top:0;">
-          <strong style="font-size:12px;">ClinVar Conflicting / VUS Resolver (${vus.length} nearby)</strong>
-          <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px;font-size:11px;">
-            ${vus.slice(0, 5).map((v) => `<div><code class="mono">${esc(v.proteinChange || `pos ${v.position}`)}</code> <span class="pill pill-neutral" style="font-size:9px;">${esc(v.relation)}</span> — <span style="color:var(--muted);">${esc(v.significance)}</span></div>`).join('')}
+          <strong style="font-size:13px;">ClinVar Conflicting / VUS Resolver (${vus.length} nearby)</strong>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px;font-size:12px;">
+            ${vus.slice(0, 5).map((v) => `<div><code class="mono">${esc(v.proteinChange || `pos ${v.position}`)}</code> <span class="pill pill-neutral" style="font-size:11px;">${esc(v.relation)}</span> — <span style="color:var(--muted);">${esc(v.significance)}</span></div>`).join('')}
           </div>
         </div>
       ` : ''}
@@ -1492,7 +1492,7 @@ function renderMicroMSASlot() {
   const pos = state.parsedVariant?.pos;
   if (!pos) return '';
   if (state.msaLoading) {
-    return `<div class="msa-box" style="font-size:12px;color:var(--muted);">Loading 6-species evolutionary alignment (Human, Mouse, Rat, <em>Xenopus</em>, Zebrafish, <em>Drosophila</em>)…</div>`;
+    return `<div class="msa-box" style="font-size:13px;color:var(--muted);">Loading 6-species evolutionary alignment (Human, Mouse, Rat, <em>Xenopus</em>, Zebrafish, <em>Drosophila</em>)…</div>`;
   }
   if (!state.msaData) return '';
   return renderMicroMSABlock(state.msaData, pos, 12);
@@ -1511,22 +1511,22 @@ function renderVariantModelMatcherSlot() {
   const hasAlleles = zfMatches.length + mmMatches.length > 0;
 
   if (state.variantLitLoading && !hasAlleles) {
-    return `<div class="msa-box" style="font-size:12px;color:var(--muted);">Checking ZFIN/MGI stock alleles &amp; PubMed for existing ${esc(pv.raw || `p.${pv.ref}${pv.pos}${pv.alt}`)} models…</div>`;
+    return `<div class="msa-box" style="font-size:13px;color:var(--muted);">Checking ZFIN/MGI stock alleles &amp; PubMed for existing ${esc(pv.raw || `p.${pv.ref}${pv.pos}${pv.alt}`)} models…</div>`;
   }
   if (!hasAlleles && !hasLit) return '';
 
-  const alleleChip = (a, sp) => `<span class="pill ${a.matchType === 'exact' ? 'pill-good' : 'pill-warn'}" style="font-size:10.5px;">${sp}: ${sanitizeZfinHtml(a.symbol)}${a.matchType === 'exact' ? ' (exact residue!)' : ' (same position)'}</span>`;
+  const alleleChip = (a, sp) => `<span class="pill ${a.matchType === 'exact' ? 'pill-good' : 'pill-warn'}" style="font-size:11.5px;">${sp}: ${sanitizeZfinHtml(a.symbol)}${a.matchType === 'exact' ? ' (exact residue!)' : ' (same position)'}</span>`;
   return `
     <div class="msa-box" style="border-color:var(--emerald);background:color-mix(in srgb, var(--emerald) 6%, var(--surface));">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <strong style="font-size:12.5px;">Existing Variant-in-Model Stock &amp; Literature Matcher</strong>
-        <span class="pill pill-good" style="font-size:10px;">${hasAlleles ? `${zfMatches.length + mmMatches.length} allele match` : `${(lit?.zebrafish?.length || 0) + (lit?.mouse?.length || 0)} PubMed hit`}</span>
+        <span class="pill pill-good" style="font-size:11.5px;">${hasAlleles ? `${zfMatches.length + mmMatches.length} allele match` : `${(lit?.zebrafish?.length || 0) + (lit?.mouse?.length || 0)} PubMed hit`}</span>
       </div>
       ${hasAlleles ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:${hasLit ? '8px' : '0'};">${zfMatches.map((a) => alleleChip(a, 'Zebrafish')).join('')}${mmMatches.map((a) => alleleChip(a, 'Mouse')).join('')}</div>` : ''}
       ${hasLit ? `
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;">
-          ${(lit.mouse || []).slice(0, 3).map((p) => `<div><span class="pill pill-info" style="font-size:9.5px;margin-right:4px;">Mouse</span><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span style="color:var(--muted);">(${esc(p.journal)}, ${esc(p.pubDate)})</span></div>`).join('')}
-          ${(lit.zebrafish || []).slice(0, 3).map((p) => `<div><span class="pill pill-good" style="font-size:9.5px;margin-right:4px;">Zebrafish</span><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span style="color:var(--muted);">(${esc(p.journal)}, ${esc(p.pubDate)})</span></div>`).join('')}
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;">
+          ${(lit.mouse || []).slice(0, 3).map((p) => `<div><span class="pill pill-info" style="font-size:11px;margin-right:4px;">Mouse</span><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span style="color:var(--muted);">(${esc(p.journal)}, ${esc(p.pubDate)})</span></div>`).join('')}
+          ${(lit.zebrafish || []).slice(0, 3).map((p) => `<div><span class="pill pill-good" style="font-size:11px;margin-right:4px;">Zebrafish</span><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span style="color:var(--muted);">(${esc(p.journal)}, ${esc(p.pubDate)})</span></div>`).join('')}
         </div>
       ` : ''}
     </div>
@@ -1537,7 +1537,7 @@ function renderExonContextSlot() {
   const pv = state.parsedVariant;
   if (!pv?.pos) return '';
   if (state.exonContextLoading) {
-    return `<div class="msa-box" style="font-size:12px;color:var(--muted);">Checking MANE Select exon coordinates &amp; splice-junction distance…</div>`;
+    return `<div class="msa-box" style="font-size:13px;color:var(--muted);">Checking MANE Select exon coordinates &amp; splice-junction distance…</div>`;
   }
   const ex = state.exonContext;
   if (!ex) return '';
@@ -1547,14 +1547,14 @@ function renderExonContextSlot() {
     <div class="msa-box" style="border-color:${borderColor};">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <strong style="font-size:12.5px;">Exon &amp; Splice-Junction Context (${esc(ex.transcriptId)})</strong>
-        <span class="pill ${tone}" style="font-size:10px;">Exon ${ex.exonNumber} of ${ex.totalExons}${ex.nearestBoundaryBp !== null ? ` · ${ex.nearestBoundaryBp} bp to splice` : ''}</span>
+        <span class="pill ${tone}" style="font-size:11.5px;">Exon ${ex.exonNumber} of ${ex.totalExons}${ex.nearestBoundaryBp !== null ? ` · ${ex.nearestBoundaryBp} bp to splice` : ''}</span>
       </div>
-      <div style="font-size:11.5px;color:var(--ink-2);margin-top:4px;">
+      <div style="font-size:12.5px;color:var(--ink-2);margin-top:4px;">
         Coding nt <code class="mono">${ex.codonNtStart}–${ex.codonNtEnd}</code> (${esc(ex.exonId)}, ${ex.exonCdsLength} coding bp)
         ${ex.dist5p !== null ? ` · 5' junction: <strong>${ex.dist5p} bp</strong>` : ''}
         ${ex.dist3p !== null ? ` · 3' junction: <strong>${ex.dist3p} bp</strong>` : ''}
       </div>
-      ${ex.warning ? `<div style="margin-top:6px;font-size:11.5px;color:${ex.level === 'high' ? 'var(--crimson)' : 'var(--amber)'};font-weight:600;">⚠ ${esc(ex.warning)}</div>` : `<div style="margin-top:4px;font-size:11.5px;color:var(--muted);">Interior exonic residue (&gt;10 bp from canonical exon–intron boundaries) — cDNA/mRNA rescue strategy is structurally clean.</div>`}
+      ${ex.warning ? `<div style="margin-top:6px;font-size:12.5px;color:${ex.level === 'high' ? 'var(--crimson)' : 'var(--amber)'};font-weight:600;">⚠ ${esc(ex.warning)}</div>` : `<div style="margin-top:4px;font-size:12.5px;color:var(--muted);">Interior exonic residue (&gt;10 bp from canonical exon–intron boundaries) — cDNA/mRNA rescue strategy is structurally clean.</div>`}
     </div>
   `;
 }
@@ -1563,7 +1563,7 @@ function renderPrimersSlot() {
   const pv = state.parsedVariant;
   if (!pv?.pos || !pv?.alt) return '';
   if (state.primersLoading) {
-    return `<div class="msa-box" style="font-size:12px;color:var(--muted);">Designing cDNA site-directed mutagenesis (SDM) primer pairs across Human, Zebrafish &amp; Mouse…</div>`;
+    return `<div class="msa-box" style="font-size:13px;color:var(--muted);">Designing cDNA site-directed mutagenesis (SDM) primer pairs across Human, Zebrafish &amp; Mouse…</div>`;
   }
   const pr = state.primersData;
   if (!pr || (!pr.human && !pr.zebrafish && !pr.mouse)) return '';
@@ -1573,18 +1573,18 @@ function renderPrimersSlot() {
       <div class="edit-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
           <span class="insilico-lbl">${label} (pos ${info.pos})</span>
-          <span class="pill ${info.flags.length ? 'pill-warn' : 'pill-good'}" style="font-size:9.5px;">${info.gcPct}% GC · Tm ${info.tm}°C</span>
+          <span class="pill ${info.flags.length ? 'pill-warn' : 'pill-good'}" style="font-size:11px;">${info.gcPct}% GC · Tm ${info.tm}°C</span>
         </div>
-        <div style="font-size:11px;color:var(--muted);margin:3px 0;">Codon: <code>${esc(info.refCodon)}</code> → <code>${esc(info.altCodon)}</code> (${esc(info.altAA)}) · ${info.length} nt</div>
+        <div style="font-size:12px;color:var(--muted);margin:3px 0;">Codon: <code>${esc(info.refCodon)}</code> → <code>${esc(info.altCodon)}</code> (${esc(info.altAA)}) · ${info.length} nt</div>
         <div style="display:flex;align-items:center;gap:4px;margin-top:3px;">
-          <span class="mono" style="font-size:10px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;" title="Forward 5'→3'">F: ${esc(info.forward)}</span>
-          <button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:10px;" data-copy-text="${esc(info.forward)}">Copy</button>
+          <span class="mono" style="font-size:11.5px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;" title="Forward 5'→3'">F: ${esc(info.forward)}</span>
+          <button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:11.5px;" data-copy-text="${esc(info.forward)}">Copy</button>
         </div>
         <div style="display:flex;align-items:center;gap:4px;margin-top:3px;">
-          <span class="mono" style="font-size:10px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;" title="Reverse 5'→3'">R: ${esc(info.reverse)}</span>
-          <button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:10px;" data-copy-text="${esc(info.reverse)}">Copy</button>
+          <span class="mono" style="font-size:11.5px;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-x:auto;white-space:nowrap;flex:1;" title="Reverse 5'→3'">R: ${esc(info.reverse)}</span>
+          <button type="button" class="btn btn-sm" style="padding:2px 6px;font-size:11.5px;" data-copy-text="${esc(info.reverse)}">Copy</button>
         </div>
-        ${info.flags.length ? `<div style="font-size:10px;color:var(--amber);margin-top:4px;">${esc(info.flags.join(' · '))}</div>` : ''}
+        ${info.flags.length ? `<div style="font-size:11.5px;color:var(--amber);margin-top:4px;">${esc(info.flags.join(' · '))}</div>` : ''}
       </div>
     `;
   };
@@ -1592,7 +1592,7 @@ function renderPrimersSlot() {
     <div class="msa-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
         <strong style="font-size:12.5px;">cDNA Cloning &amp; Site-Directed Mutagenesis (SDM) Primers</strong>
-        <span style="font-size:10.5px;color:var(--muted);">QuikChange-style overlapping pair (not gRNA) · verify Tm with your polymerase</span>
+        <span style="font-size:11.5px;color:var(--muted);">QuikChange-style overlapping pair (not gRNA) · verify Tm with your polymerase</span>
       </div>
       <div class="edit-grid">
         ${card(pr.human, 'Human cDNA')}
@@ -1607,7 +1607,7 @@ function renderEditingSlot() {
   const pv = state.parsedVariant;
   if (!pv?.pos) return '';
   if (state.editingLoading) {
-    return `<div class="msa-box" style="font-size:12px;color:var(--muted);">Checking coding DNA windows &amp; CRISPR/base-editing PAM sites across Human, Zebrafish &amp; Mouse…</div>`;
+    return `<div class="msa-box" style="font-size:13px;color:var(--muted);">Checking coding DNA windows &amp; CRISPR/base-editing PAM sites across Human, Zebrafish &amp; Mouse…</div>`;
   }
   const ed = state.editingData;
   if (!ed || (!ed.human && !ed.zebrafish && !ed.mouse)) return '';
@@ -1617,10 +1617,10 @@ function renderEditingSlot() {
     return `<div class="edit-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <span class="insilico-lbl">${label} (pos ${info.aaPos})</span>
-        <span class="pill ${isBE ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${info.nggCount} NGG · ${info.pamCount} total PAM</span>
+        <span class="pill ${isBE ? 'pill-good' : 'pill-neutral'}" style="font-size:11px;">${info.nggCount} NGG · ${info.pamCount} total PAM</span>
       </div>
       <div class="edit-strategy">${esc(info.strategy)}</div>
-      <div style="font-size:11px;color:var(--muted);">
+      <div style="font-size:12px;color:var(--muted);">
         Codon: <code style="font-weight:700;">${esc(info.wtCodon)}</code> (${esc(info.wtAA)})${info.bestEdit?.mutCodon ? ` → <code>${esc(info.bestEdit.mutCodon)}</code> (${esc(info.bestEdit.sub)})` : ''}
       </div>
     </div>`;
@@ -1637,40 +1637,40 @@ function renderEditingSlot() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <div>
           <strong style="font-size:12.5px;">UMAX Variant-Specific Base-Editing Guides (19 Editors)</strong>
-          <span style="font-size:11px;color:var(--muted);margin-left:6px;">ABE-Umax (2024) · TCBE-Umax (2026) · zAYE-1028</span>
+          <span style="font-size:12px;color:var(--muted);margin-left:6px;">ABE-Umax (2024) · TCBE-Umax (2026) · zAYE-1028</span>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <a href="https://github.com/thevarshneylab/umax-guide-designer" target="_blank" rel="noopener" class="btn btn-sm" style="font-size:10.5px;">umax-guide-designer ↗</a>
-          <a href="https://www.addgene.org/browse/article/28248191/" target="_blank" rel="noopener" class="btn btn-sm" style="font-size:10.5px;">Addgene #222138–144 ↗</a>
-          <a href="https://crispor.gi.ucsc.edu/" target="_blank" rel="noopener" class="btn btn-sm" style="font-size:10.5px;">CRISPOR ↗</a>
+          <a href="https://github.com/thevarshneylab/umax-guide-designer" target="_blank" rel="noopener" class="btn btn-sm" style="font-size:11.5px;">umax-guide-designer ↗</a>
+          <a href="https://www.addgene.org/browse/article/28248191/" target="_blank" rel="noopener" class="btn btn-sm" style="font-size:11.5px;">Addgene #222138–144 ↗</a>
+          <a href="https://crispor.gi.ucsc.edu/" target="_blank" rel="noopener" class="btn btn-sm" style="font-size:11.5px;">CRISPOR ↗</a>
         </div>
       </div>
       ${umaxBlocks.map(([sp, list]) => {
         const asm = list[0]?.assembly || '';
         return `
         <div style="margin-top:8px;">
-          <div style="font-size:11px;font-weight:700;color:var(--ink-2);margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span>${esc(sp)} — Top Ranked UMAX Guides</span>
-            ${list[0]?.genomicVerified ? `<span class="pill pill-good" style="font-size:9.5px;">✓ Genomic DNA (${esc(asm || 'Ensembl')})</span>` : ''}
+            ${list[0]?.genomicVerified ? `<span class="pill pill-good" style="font-size:11px;">✓ Genomic DNA (${esc(asm || 'Ensembl')})</span>` : ''}
           </div>
           <div class="table-wrap">
-            <table class="data-table" style="font-size:11px;">
+            <table class="data-table" style="font-size:12px;">
               <thead><tr><th>Score</th><th>Editor</th><th>20-nt Spacer (5′→3′)</th><th>PAM / Locus</th><th>Edit &amp; Pos</th><th>Bystanders (Frame)</th><th>GC%</th></tr></thead>
               <tbody>
                 ${list.slice(0, 4).map((g) => `
                   <tr>
                     <td><strong class="mono">${g.score}</strong></td>
-                    <td><span class="pill ${famTone(g.family)}" style="font-size:9.5px;">${esc(g.editor)}</span><div style="font-size:9.5px;color:var(--muted);">${g.activityPct}% act.</div></td>
+                    <td><span class="pill ${famTone(g.family)}" style="font-size:11px;">${esc(g.editor)}</span><div style="font-size:11px;color:var(--muted);">${g.activityPct}% act.</div></td>
                     <td>
                       <div style="display:flex;align-items:center;gap:4px;">
-                        <code class="mono" style="font-size:10.5px;">${esc(g.spacer)}</code>
-                        <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9.5px;" data-copy-text="${esc(g.spacer)}">Copy</button>
+                        <code class="mono" style="font-size:11.5px;">${esc(g.spacer)}</code>
+                        <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:11px;" data-copy-text="${esc(g.spacer)}">Copy</button>
                       </div>
-                      ${g.spansIntron ? `<div style="font-size:9.5px;color:var(--info, #3b82f6);">Spans exon+intron (true genomic seq)</div>` : ''}
-                      ${g.ayeProducts ? `<div style="font-size:9.5px;color:var(--amber);">Context ${esc(g.trinuc)} · Mixed: ${esc(g.ayeProducts.join(', '))}</div>` : ''}
+                      ${g.spansIntron ? `<div style="font-size:11px;color:var(--info, #3b82f6);">Spans exon+intron (true genomic seq)</div>` : ''}
+                      ${g.ayeProducts ? `<div style="font-size:11px;color:var(--amber);">Context ${esc(g.trinuc)} · Mixed: ${esc(g.ayeProducts.join(', '))}</div>` : ''}
                     </td>
-                    <td class="mono">${esc(g.pam)} <span style="font-size:9.5px;color:var(--muted);">(${esc(g.pamTier)})</span>${g.chrom && g.genomicStart ? `<div style="font-size:9px;color:var(--muted);">${esc(g.chrom)}:${g.genomicStart}–${g.genomicEnd} (${esc(g.genomicStrand || g.strand)})</div>` : ''}</td>
-                    <td><code class="mono">${esc(g.editLabel)}</code>${g.inPeak ? ' <span class="pill pill-good" style="font-size:9px;">peak</span>' : ''}<div style="font-size:9.5px;color:var(--muted);">${esc(g.wtCodon)}→${esc(g.mutCodon)} (${esc(g.wtAA)}→${esc(g.mutAA)})</div></td>
+                    <td class="mono">${esc(g.pam)} <span style="font-size:11px;color:var(--muted);">(${esc(g.pamTier)})</span>${g.chrom && g.genomicStart ? `<div style="font-size:11px;color:var(--muted);">${esc(g.chrom)}:${g.genomicStart}–${g.genomicEnd} (${esc(g.genomicStrand || g.strand)})</div>` : ''}</td>
+                    <td><code class="mono">${esc(g.editLabel)}</code>${g.inPeak ? ' <span class="pill pill-good" style="font-size:11px;">peak</span>' : ''}<div style="font-size:11px;color:var(--muted);">${esc(g.wtCodon)}→${esc(g.mutCodon)} (${esc(g.wtAA)}→${esc(g.mutAA)})</div></td>
                     <td><span style="color:${g.missenseBystanders ? 'var(--amber)' : 'var(--emerald)'};font-weight:600;">${g.missenseBystanders} missense</span>, ${g.silentBystanders} silent${g.intronicBystanders ? `, <span style="color:var(--amber);">${g.intronicBystanders} intronic</span>` : ''}</td>
                     <td class="mono">${g.gcPct}%${g.hasPolyT ? ' <span style="color:var(--crimson);">TTTT</span>' : ''}</td>
                   </tr>
@@ -1680,9 +1680,9 @@ function renderEditingSlot() {
           </div>
         </div>
       `; }).join('')}
-      <div style="font-size:10px;color:var(--muted);margin-top:6px;">Designed directly on Ensembl genomic DNA (<code>GRCh38</code> / <code>GRCz11</code> / <code>GRCm39</code>) with true intronic flanks—no exon-junction artifacts. Silent bystanders are discounted in ranking. Screen top spacers in CRISPOR / Cas-OFFinder (up to 4 mismatches) before ordering.</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Designed directly on Ensembl genomic DNA (<code>GRCh38</code> / <code>GRCz11</code> / <code>GRCm39</code>) with true intronic flanks—no exon-junction artifacts. Silent bystanders are discounted in ranking. Screen top spacers in CRISPOR / Cas-OFFinder (up to 4 mismatches) before ordering.</div>
     </div>
-  ` : (pv.alt ? `<div class="msa-box" style="margin-top:8px;font-size:11.5px;color:var(--muted);">No direct single-base transition/transversion UMAX guide matches <strong>${esc(pv.wt || pv.ref || '')}${pv.pos}${esc(pv.alt)}</strong> — use Prime Editing or HDR knock-in. <a href="https://github.com/thevarshneylab/umax-guide-designer" target="_blank" rel="noopener">umax-guide-designer ↗</a></div>` : '');
+  ` : (pv.alt ? `<div class="msa-box" style="margin-top:8px;font-size:12.5px;color:var(--muted);">No direct single-base transition/transversion UMAX guide matches <strong>${esc(pv.wt || pv.ref || '')}${pv.pos}${esc(pv.alt)}</strong> — use Prime Editing or HDR knock-in. <a href="https://github.com/thevarshneylab/umax-guide-designer" target="_blank" rel="noopener">umax-guide-designer ↗</a></div>` : '');
 
   const ki = state.knockInData || {};
   const kiEntries = [
@@ -1695,42 +1695,42 @@ function renderEditingSlot() {
     <div class="msa-box" style="margin-top:10px;border-left:3px solid var(--accent);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <strong>Knock-In Feasibility Checker (Install Patient Variant)</strong>
-        <span class="pill pill-info" style="font-size:10px;">ABE/CBE · Prime Edit pegRNA · ssODN HDR</span>
+        <span class="pill pill-info" style="font-size:11.5px;">ABE/CBE · Prime Edit pegRNA · ssODN HDR</span>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
         ${kiEntries.map(([label, k]) => `
           <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
-              <strong>${label}${k.chrom ? ` <span class="mono" style="font-size:10px;color:var(--muted);">(${esc(k.chrom)})</span>` : ''}</strong>
-              <span class="pill ${kiTone(k.tier)}" style="font-size:9.5px;">${k.reachable ? esc(k.tier.replace(/_/g, ' ')) : 'Unreachable (NGG)'}</span>
+              <strong>${label}${k.chrom ? ` <span class="mono" style="font-size:11.5px;color:var(--muted);">(${esc(k.chrom)})</span>` : ''}</strong>
+              <span class="pill ${kiTone(k.tier)}" style="font-size:11px;">${k.reachable ? esc(k.tier.replace(/_/g, ' ')) : 'Unreachable (NGG)'}</span>
             </div>
-            <div style="font-size:11.5px;color:${k.reachable ? 'var(--ink-2)' : 'var(--crimson)'};font-weight:${k.reachable ? '400' : '600'};margin-bottom:6px;">${esc(k.verdict)}</div>
-            ${k.baseEditSummary ? `<div style="font-size:10.5px;margin-bottom:4px;"><strong>ABE/CBE:</strong> ${esc(k.baseEditSummary.bystanderNote)}</div>` : ''}
+            <div style="font-size:12.5px;color:${k.reachable ? 'var(--ink-2)' : 'var(--crimson)'};font-weight:${k.reachable ? '400' : '600'};margin-bottom:6px;">${esc(k.verdict)}</div>
+            ${k.baseEditSummary ? `<div style="font-size:11.5px;margin-bottom:4px;"><strong>ABE/CBE:</strong> ${esc(k.baseEditSummary.bystanderNote)}</div>` : ''}
             ${k.pegRNA ? `
-              <div style="font-size:10.5px;margin-bottom:4px;padding:5px 6px;border-radius:5px;background:var(--surface-2);">
+              <div style="font-size:11.5px;margin-bottom:4px;padding:5px 6px;border-radius:5px;background:var(--surface-2);">
                 <strong>Prime Editing pegRNA:</strong> spacer <code class="mono">${esc(k.pegRNA.spacer)}</code> (${esc(k.pegRNA.pam)})
-                ${k.pegRNA.pbs ? `<div>PBS (${k.pegRNA.pbsLen} nt): <code class="mono">${esc(k.pegRNA.pbs)}</code> <button type="button" class="btn btn-sm" style="padding:0 4px;font-size:9px;" data-copy-text="${esc(k.pegRNA.pbs)}">Copy</button></div>` : ''}
-                ${k.pegRNA.rtt ? `<div>RTT (${k.pegRNA.rttLen} nt): <code class="mono">${esc(k.pegRNA.rtt)}</code> <button type="button" class="btn btn-sm" style="padding:0 4px;font-size:9px;" data-copy-text="${esc(k.pegRNA.rtt)}">Copy</button></div>` : ''}
-                <div style="font-size:9.5px;color:var(--muted);">${esc(k.pegRNA.note)}</div>
+                ${k.pegRNA.pbs ? `<div>PBS (${k.pegRNA.pbsLen} nt): <code class="mono">${esc(k.pegRNA.pbs)}</code> <button type="button" class="btn btn-sm" style="padding:0 4px;font-size:11px;" data-copy-text="${esc(k.pegRNA.pbs)}">Copy</button></div>` : ''}
+                ${k.pegRNA.rtt ? `<div>RTT (${k.pegRNA.rttLen} nt): <code class="mono">${esc(k.pegRNA.rtt)}</code> <button type="button" class="btn btn-sm" style="padding:0 4px;font-size:11px;" data-copy-text="${esc(k.pegRNA.rtt)}">Copy</button></div>` : ''}
+                <div style="font-size:11px;color:var(--muted);">${esc(k.pegRNA.note)}</div>
               </div>` : ''}
             ${k.ssODN ? `
-              <div style="font-size:10.5px;padding:5px 6px;border-radius:5px;background:var(--surface-2);">
+              <div style="font-size:11.5px;padding:5px 6px;border-radius:5px;background:var(--surface-2);">
                 <strong>ssODN HDR (${k.ssODN.lengthNt} nt, ${k.ssODN.leftArmNt}/${k.ssODN.rightArmNt} arms):</strong>
-                <span class="pill ${k.ssODN.pamKilled ? 'pill-good' : 'pill-warn'}" style="font-size:9px;margin-left:4px;">${k.ssODN.pamKilled ? 'PAM-kill ✓' : 'Check PAM'}</span>
+                <span class="pill ${k.ssODN.pamKilled ? 'pill-good' : 'pill-warn'}" style="font-size:11px;margin-left:4px;">${k.ssODN.pamKilled ? 'PAM-kill ✓' : 'Check PAM'}</span>
                 <div style="display:flex;align-items:center;gap:4px;margin-top:3px;">
-                  <code class="mono" style="font-size:9.5px;word-break:break-all;flex:1;">${esc(k.ssODN.sequence)}</code>
-                  <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9px;flex-shrink:0;" data-copy-text="${esc(k.ssODN.sequence)}">Copy</button>
+                  <code class="mono" style="font-size:11px;word-break:break-all;flex:1;">${esc(k.ssODN.sequence)}</code>
+                  <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:11px;flex-shrink:0;" data-copy-text="${esc(k.ssODN.sequence)}">Copy</button>
                 </div>
-                <div style="font-size:9.5px;color:var(--muted);margin-top:2px;">${esc(k.ssODN.pamKillNote)}</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(k.ssODN.pamKillNote)}</div>
                 ${(() => {
                   const s = k.ssODN.sequence || '';
                   const la = Number(k.ssODN.leftArmNt ?? 0);
                   const wtSeq = (k.ssODN.wtCodon && s.length > la + 3) ? (s.slice(0, la) + k.ssODN.wtCodon + s.slice(la + 3)) : '';
                   const rflp = wtSeq ? findRflpSiteChanges(wtSeq, s) : [];
-                  if (!rflp.length) return `<div style="font-size:9.5px;color:var(--muted);margin-top:3px;"><strong>RFLP Digest Check:</strong> No common 4/6-cutter site gained/lost at codon (use Sanger/ICE or allele-specific PCR).</div>`;
-                  return `<div style="font-size:9.5px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                  if (!rflp.length) return `<div style="font-size:11px;color:var(--muted);margin-top:3px;"><strong>RFLP Digest Check:</strong> No common 4/6-cutter site gained/lost at codon (use Sanger/ICE or allele-specific PCR).</div>`;
+                  return `<div style="font-size:11px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
                     <strong>Gel RFLP:</strong>
-                    ${rflp.slice(0, 4).map((e) => `<span class="pill ${e.action === 'GAIN' ? 'pill-good' : 'pill-warn'}" style="font-size:9px;" title="${esc(e.note)}">${e.action === 'GAIN' ? '+' : '−'} ${esc(e.name)} (${esc(e.site)})</span>`).join('')}
+                    ${rflp.slice(0, 4).map((e) => `<span class="pill ${e.action === 'GAIN' ? 'pill-good' : 'pill-warn'}" style="font-size:11px;" title="${esc(e.note)}">${e.action === 'GAIN' ? '+' : '−'} ${esc(e.name)} (${esc(e.site)})</span>`).join('')}
                   </div>`;
                 })()}
               </div>` : ''}
@@ -1886,9 +1886,9 @@ function renderGnomadPanel() {
         <div style="margin-top:12px;padding:10px 12px;background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:var(--r-sm);font-size:12.5px;color:var(--accent-ink);">
           <strong>Modeling takeaway:</strong> ${esc(interpretation)}
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-            <span class="pill ${pLI >= 0.9 || loeuf <= 0.35 ? 'pill-bad' : 'pill-neutral'}" style="font-size:10px;">PVS1/LoF Context: ${pLI >= 0.9 || loeuf <= 0.35 ? 'Haploinsufficient' : 'Moderate/Tolerant'}</span>
-            <span class="pill ${misZ >= 3.09 ? 'pill-warn' : 'pill-neutral'}" style="font-size:10px;">ACMG PP2 Hint: ${misZ >= 3.09 ? 'Missense constrained (Z ≥ 3.09)' : 'Unremarkable missense Z'}</span>
-            <span class="pill pill-info" style="font-size:10px;">ACMG PM2: Check variant AF in Variant Mapper</span>
+            <span class="pill ${pLI >= 0.9 || loeuf <= 0.35 ? 'pill-bad' : 'pill-neutral'}" style="font-size:11.5px;">PVS1/LoF Context: ${pLI >= 0.9 || loeuf <= 0.35 ? 'Haploinsufficient' : 'Moderate/Tolerant'}</span>
+            <span class="pill ${misZ >= 3.09 ? 'pill-warn' : 'pill-neutral'}" style="font-size:11.5px;">ACMG PP2 Hint: ${misZ >= 3.09 ? 'Missense constrained (Z ≥ 3.09)' : 'Unremarkable missense Z'}</span>
+            <span class="pill pill-info" style="font-size:11.5px;">ACMG PM2: Check variant AF in Variant Mapper</span>
           </div>
         </div>
       </div>
@@ -1933,7 +1933,7 @@ function renderHumanDiseaseSummaryPanel(compact = false) {
             ${d.acronym ? `<span class="disease-acronym">${esc(d.acronym)}</span>` : ''}
           </div>
           ${d.description ? `<p class="disease-desc">${esc(d.description)}</p>` : ''}
-          ${d.note ? `<div style="font-size:11.5px;color:var(--muted);font-style:italic;">Note: ${esc(d.note)}</div>` : ''}
+          ${d.note ? `<div style="font-size:12.5px;color:var(--muted);font-style:italic;">Note: ${esc(d.note)}</div>` : ''}
           <div class="disease-meta-row">
             ${d.mim ? `<a class="omim-link" href="https://omim.org/entry/${encodeURIComponent(d.mim)}" target="_blank" rel="noopener">OMIM:${esc(d.mim)} ↗</a>` : ''}
             ${(d.pmids || []).slice(0, 2).map((pmid) => `<a class="ev-chip" href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(pmid)}/" target="_blank" rel="noopener">PMID:${esc(pmid)} ↗</a>`).join('')}
@@ -1955,8 +1955,8 @@ function renderHumanDiseaseSummaryPanel(compact = false) {
             return `<tr>
               <td style="font-weight:600;"><a href="https://panelapp.genomicsengland.co.uk/panels/${encodeURIComponent(p.id)}/" target="_blank" rel="noopener">${esc(p.name)} ↗</a></td>
               <td><span class="pill ${pillCls}"><span class="panelapp-dot ${dotCls}"></span>${esc(p.status)}</span></td>
-              <td style="font-size:12px;">${esc(p.moi || '—')}${p.mop ? `<div style="font-size:11px;color:var(--muted);">${esc(p.mop)}</div>` : ''}</td>
-              <td style="font-size:12px;color:var(--ink-2);">${esc(p.phenotypes.join('; ') || '—')}</td>
+              <td style="font-size:13px;">${esc(p.moi || '—')}${p.mop ? `<div style="font-size:12px;color:var(--muted);">${esc(p.mop)}</div>` : ''}</td>
+              <td style="font-size:13px;color:var(--ink-2);">${esc(p.phenotypes.join('; ') || '—')}</td>
             </tr>`;
           }).join('')}</tbody>
         </table>
@@ -2015,13 +2015,13 @@ function renderDiseasesPanel(limit = 15) {
             <td>
               <div style="font-weight:600;color:var(--ink);">${esc(r.name)}</div>
               <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center;">
-                <span class="mono" style="font-size:10.5px;color:var(--muted);">${esc(r.id)}</span>
+                <span class="mono" style="font-size:11.5px;color:var(--muted);">${esc(r.id)}</span>
                 ${(r.omimIds || []).slice(0, 2).map((m) => `<a class="omim-link" href="https://omim.org/entry/${encodeURIComponent(m)}" target="_blank" rel="noopener">OMIM:${esc(m)} ↗</a>`).join('')}
                 ${(r.orphaIds || []).slice(0, 1).map((o) => `<a class="ev-chip" href="https://www.orpha.net/en/disease/detail/${encodeURIComponent(o)}" target="_blank" rel="noopener">ORPHA:${esc(o)}</a>`).join('')}
               </div>
             </td>
-            <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${(r.evidence || []).length ? r.evidence.map((e) => `<span class="ev-chip" title="OpenTargets evidence score: ${e.score.toFixed(2)}">${esc(e.label)}</span>`).join('') : '<span style="font-size:11px;color:var(--subtle);">—</span>'}</div></td>
-            <td><span class="score-bar-inline"><span class="score-track"><span class="score-fill" style="width:${Math.round(r.score * 100)}%;"></span></span><span class="mono" style="font-size:11.5px;">${r.score.toFixed(2)}</span></span></td>
+            <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${(r.evidence || []).length ? r.evidence.map((e) => `<span class="ev-chip" title="OpenTargets evidence score: ${e.score.toFixed(2)}">${esc(e.label)}</span>`).join('') : '<span style="font-size:12px;color:var(--subtle);">—</span>'}</div></td>
+            <td><span class="score-bar-inline"><span class="score-track"><span class="score-fill" style="width:${Math.round(r.score * 100)}%;"></span></span><span class="mono" style="font-size:12.5px;">${r.score.toFixed(2)}</span></span></td>
           </tr>
         `).join('')}</tbody>
       </table></div>` : `<div class="panel-body"><div class="empty-state">No disease associations returned.</div></div>`}
@@ -2062,16 +2062,16 @@ function renderClinVarPanel(limit = 35) {
         <tbody>${filtered.map(({ v, triage }) => {
           const tone = clinSigTone(v.significance);
           return `<tr class="${v.position ? 'clickable' : ''}" ${v.position ? `data-set-variant="${esc(v.proteinChange || String(v.position))}"` : ''}>
-            <td><a class="mono" style="font-size:12px;" href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${encodeURIComponent(v.id)}/" target="_blank" rel="noopener" onclick="event.stopPropagation();">${esc(v.accession || v.id)}</a><div style="font-size:11px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v.title)}">${esc(v.title)}</div></td>
+            <td><a class="mono" style="font-size:13px;" href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${encodeURIComponent(v.id)}/" target="_blank" rel="noopener" onclick="event.stopPropagation();">${esc(v.accession || v.id)}</a><div style="font-size:12px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v.title)}">${esc(v.title)}</div></td>
             <td class="mono" style="font-weight:600;white-space:nowrap;">${esc(v.proteinChange || '—')}</td>
             <td>
               <span class="pill pill-${tone}">${esc(v.significance)}</span>
-              ${triage.isConflicting ? ` <span class="pill pill-warn" style="font-size:9px;">Conflicting</span>` : ''}
-              ${triage.isHighSub ? ` <span class="pill pill-info" style="font-size:9px;" title="${esc(v.reviewStatus || 'Multiple submitters')}">High-sub</span>` : ''}
-              ${triage.isDiscordant ? ` <span class="pill pill-bad" style="font-size:9px;" title="${esc(triage.discordNote)}">AM Discordant</span>` : ''}
+              ${triage.isConflicting ? ` <span class="pill pill-warn" style="font-size:11px;">Conflicting</span>` : ''}
+              ${triage.isHighSub ? ` <span class="pill pill-info" style="font-size:11px;" title="${esc(v.reviewStatus || 'Multiple submitters')}">High-sub</span>` : ''}
+              ${triage.isDiscordant ? ` <span class="pill pill-bad" style="font-size:11px;" title="${esc(triage.discordNote)}">AM Discordant</span>` : ''}
             </td>
-            <td style="font-size:12px;color:var(--ink-2);">${esc(v.traits?.join('; ') || '—')}</td>
-            <td>${v.position ? `<button type="button" class="btn btn-sm" data-set-variant="${esc(v.proteinChange || String(v.position))}">Align →</button>` : '<span style="color:var(--subtle);font-size:11px;">Non-coding</span>'}</td>
+            <td style="font-size:13px;color:var(--ink-2);">${esc(v.traits?.join('; ') || '—')}</td>
+            <td>${v.position ? `<button type="button" class="btn btn-sm" data-set-variant="${esc(v.proteinChange || String(v.position))}">Align →</button>` : '<span style="color:var(--subtle);font-size:12px;">Non-coding</span>'}</td>
           </tr>`;
         }).join('')}</tbody>
       </table></div>` : `<div class="panel-body"><div class="empty-state">No ClinVar variants match this filter.</div></div>`}
@@ -2101,10 +2101,10 @@ function renderOrthologyPanel() {
   const og = state.data.human?.orthologyGroup;
   const ratioLabel = og?.cnt ? `${og.cnt[0]}:${og.cnt[1]}:${og.cnt[2]}` : '';
   const ratioBadge = ratioLabel
-    ? `<span class="pill ${ratioLabel === '1:1:1' ? 'pill-good' : ratioLabel === '1:1:2' ? 'pill-info' : 'pill-warn'}" style="font-size:10px;" title="Human : Mouse : Zebrafish gene count ratio">H:M:Z ${ratioLabel}</span>`
+    ? `<span class="pill ${ratioLabel === '1:1:1' ? 'pill-good' : ratioLabel === '1:1:2' ? 'pill-info' : 'pill-warn'}" style="font-size:11.5px;" title="Human : Mouse : Zebrafish gene count ratio">H:M:Z ${ratioLabel}</span>`
     : '';
   const famHTML = og && (og.h?.length > 1 || og.m?.length > 1 || og.z?.length > 2) ? `
-    <div style="grid-column:1 / -1;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);font-size:11.5px;">
+    <div style="grid-column:1 / -1;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);font-size:12.5px;">
       <div style="font-weight:700;margin-bottom:4px;">Family Cluster Members (${og.cnt[0]} Human · ${og.cnt[1]} Mouse · ${og.cnt[2]} Zebrafish)${og.addedStructFish ? ' · <span style="color:var(--amber);">includes structure-only fish member(s)</span>' : ''}</div>
       ${og.h?.length ? `<div style="margin-bottom:3px;"><span style="color:var(--muted);">Human:</span> ${og.h.slice(0, 18).map((s) => `<button type="button" class="algo-chip" style="cursor:pointer;border:1px solid var(--border);" data-quick-gene="${esc(s)}">${esc(s)}</button>`).join(' ')}${og.h.length > 18 ? ` <span style="color:var(--muted);">+${og.h.length - 18} more</span>` : ''}</div>` : ''}
       ${og.m?.length > 1 ? `<div style="margin-bottom:3px;"><span style="color:var(--muted);">Mouse:</span> <code>${esc(og.m.slice(0, 16).join(', '))}${og.m.length > 16 ? ` (+${og.m.length - 16})` : ''}</code></div>` : ''}
@@ -2123,23 +2123,23 @@ function renderOrthologyPanel() {
           <span class="pill ${o3.matchCat === 'both_mouse_and_zebrafish' ? 'pill-good' : o3.matchCat === 'no_supported_match' ? 'pill-neutral' : 'pill-info'}">${esc((o3.matchCat || '').replace(/_/g, ' '))}</span>
         </div>
       </div>
-      <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;font-size:12px;">
+      <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;font-size:13px;">
         <div class="edit-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <strong>Zebrafish (<em>D. rerio</em>)</strong>
-            <span class="pill ${o3.zfSupported ? 'pill-good' : o3.zfStructOnly ? 'pill-warn' : 'pill-neutral'}" style="font-size:9.5px;">${o3.zfSupported ? 'Supported' : o3.zfStructOnly ? 'Structural candidate only' : 'No match'}</span>
+            <span class="pill ${o3.zfSupported ? 'pill-good' : o3.zfStructOnly ? 'pill-warn' : 'pill-neutral'}" style="font-size:11px;">${o3.zfSupported ? 'Supported' : o3.zfStructOnly ? 'Structural candidate only' : 'No match'}</span>
           </div>
           <div style="margin-top:4px;color:var(--ink-2);">Symbols: <code>${esc(o3.zfSymbols?.join(', ') || '—')}</code></div>
-          ${o3.zfRefSeqTxs?.length ? `<div style="margin-top:3px;font-size:11px;color:var(--muted);">RefSeq tx: <code>${esc(o3.zfRefSeqTxs.slice(0, 4).join(', '))}${o3.zfRefSeqTxs.length > 4 ? ` (+${o3.zfRefSeqTxs.length - 4})` : ''}</code></div>` : ''}
-          ${o3.zfRefSeqProts?.length ? `<div style="margin-top:2px;font-size:11px;color:var(--muted);">RefSeq prot: <code>${esc(o3.zfRefSeqProts.slice(0, 4).join(', '))}${o3.zfRefSeqProts.length > 4 ? ` (+${o3.zfRefSeqProts.length - 4})` : ''}</code></div>` : ''}
+          ${o3.zfRefSeqTxs?.length ? `<div style="margin-top:3px;font-size:12px;color:var(--muted);">RefSeq tx: <code>${esc(o3.zfRefSeqTxs.slice(0, 4).join(', '))}${o3.zfRefSeqTxs.length > 4 ? ` (+${o3.zfRefSeqTxs.length - 4})` : ''}</code></div>` : ''}
+          ${o3.zfRefSeqProts?.length ? `<div style="margin-top:2px;font-size:12px;color:var(--muted);">RefSeq prot: <code>${esc(o3.zfRefSeqProts.slice(0, 4).join(', '))}${o3.zfRefSeqProts.length > 4 ? ` (+${o3.zfRefSeqProts.length - 4})` : ''}</code></div>` : ''}
         </div>
         <div class="edit-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <strong>Mouse (<em>M. musculus</em>)</strong>
-            <span class="pill ${o3.mmSupported ? 'pill-good' : o3.mmStructOnly ? 'pill-warn' : 'pill-neutral'}" style="font-size:9.5px;">${o3.mmSupported ? 'Supported' : o3.mmStructOnly ? 'Structural candidate only' : 'No match'}</span>
+            <span class="pill ${o3.mmSupported ? 'pill-good' : o3.mmStructOnly ? 'pill-warn' : 'pill-neutral'}" style="font-size:11px;">${o3.mmSupported ? 'Supported' : o3.mmStructOnly ? 'Structural candidate only' : 'No match'}</span>
           </div>
           <div style="margin-top:4px;color:var(--ink-2);">Symbols: <code>${esc(o3.mmSymbols?.join(', ') || '—')}</code></div>
-          ${o3.mmIds?.length ? `<div style="margin-top:3px;font-size:11px;color:var(--muted);">Ensembl: <code>${esc(o3.mmIds.slice(0, 4).join(', '))}${o3.mmIds.length > 4 ? ` (+${o3.mmIds.length - 4})` : ''}</code></div>` : ''}
+          ${o3.mmIds?.length ? `<div style="margin-top:3px;font-size:12px;color:var(--muted);">Ensembl: <code>${esc(o3.mmIds.slice(0, 4).join(', '))}${o3.mmIds.length > 4 ? ` (+${o3.mmIds.length - 4})` : ''}</code></div>` : ''}
         </div>
         ${famHTML}
       </div>
@@ -2161,7 +2161,7 @@ function renderOrthologyPanel() {
           <tbody>${zfOrthos.map((o) => `
             <tr>
               <td class="mono" style="font-style:italic;font-weight:700;">${esc(o.symbol || o.ensemblId)}</td>
-              <td class="mono" style="font-size:12px;">${o.zfinId ? `<a href="https://zfin.org/${encodeURIComponent(o.zfinId.replace(/^ZFIN:/, ''))}" target="_blank" rel="noopener">${esc(o.zfinId)}</a>` : esc(o.ensemblId || '—')}</td>
+              <td class="mono" style="font-size:13px;">${o.zfinId ? `<a href="https://zfin.org/${encodeURIComponent(o.zfinId.replace(/^ZFIN:/, ''))}" target="_blank" rel="noopener">${esc(o.zfinId)}</a>` : esc(o.ensemblId || '—')}</td>
               <td><span class="pill pill-warn">${esc(o.orthologyType.replace('ortholog_', ''))}</span></td>
               <td class="mono">${o.percId ? `${o.percId.toFixed(1)}%` : '—'}</td>
               <td class="mono">${o.allianceScore != null ? `${o.allianceScore}/${o.allianceTotal}` : '—'}</td>
@@ -2185,7 +2185,7 @@ function renderOrthologyPanel() {
         <tbody>${cross.slice(0, 12).map((o) => `
           <tr>
             <td style="font-style:italic;white-space:nowrap;">${esc(o.species)}</td>
-            <td class="mono" style="font-weight:600;">${esc(o.symbol)}<div style="font-size:11px;font-weight:400;color:var(--muted);">${esc(o.id)}</div></td>
+            <td class="mono" style="font-weight:600;">${esc(o.symbol)}<div style="font-size:12px;font-weight:400;color:var(--muted);">${esc(o.id)}</div></td>
             <td style="white-space:nowrap;"><span class="score-bar-inline"><span class="score-track"><span class="score-fill" style="width:${o.totalMethods ? Math.round((o.score / o.totalMethods) * 100) : 0}%;background:${o.strictBest ? 'var(--emerald)' : 'var(--accent)'};"></span></span><span class="mono" style="font-weight:700;">${o.score}/${o.totalMethods}</span></span>${o.strictBest ? ' <span class="pill pill-good" style="margin-left:4px;">Best</span>' : ''}</td>
             <td><div class="chip-list">${o.matchedMethods.map((al) => `<span class="algo-chip">${esc(al)}</span>`).join('')}</div></td>
           </tr>
@@ -2205,7 +2205,7 @@ function renderOrthologyPanel() {
         <tbody>${paralogs.map((p) => `
           <tr>
             <td class="mono" style="font-style:italic;font-weight:700;">${esc(p.symbol)}</td>
-            <td class="mono" style="font-size:12px;">${esc(p.id)}</td>
+            <td class="mono" style="font-size:13px;">${esc(p.id)}</td>
             <td style="color:var(--ink-2);">${esc(p.name)}</td>
             <td><div class="chip-list">${p.methods.slice(0, 4).map((al) => `<span class="algo-chip">${esc(al)}</span>`).join('')}</div></td>
             <td><button type="button" class="btn btn-sm" data-jump-gene="${esc(p.symbol)}">Explore →</button></td>
@@ -2247,7 +2247,7 @@ function renderAllelesAndModelsPanel(compact = false) {
         </div>
         <div class="table-controls">
           ${renderInlineSpeciesSwitch()}
-          <input id="allele-search-input" class="input" style="width:155px;padding:5px 9px;font-size:12px;" type="text" value="${esc(state.alleleSearch)}" placeholder="Filter allele…" />
+          <input id="allele-search-input" class="input" style="width:155px;padding:5px 9px;font-size:13px;" type="text" value="${esc(state.alleleSearch)}" placeholder="Filter allele…" />
           <div class="filter-chips">
             ${[['all', 'All'], ['pheno', 'Phenotype'], ['disease', 'Disease'], ['point', 'Point Mut']].map(([k, lbl]) => `
               <button type="button" class="chip-btn ${state.alleleFilter === k ? 'active' : ''}" data-allele-filter="${k}">${lbl}</button>
@@ -2259,11 +2259,11 @@ function renderAllelesAndModelsPanel(compact = false) {
         <thead><tr><th>Allele</th><th>Synonyms / Change</th><th>Type</th><th>Annotations</th><th>Locus</th></tr></thead>
         <tbody>${filteredAlleles.slice(0, compact ? 8 : 60).map((a) => `
           <tr>
-            <td><a class="mono" style="font-weight:700;font-style:italic;" href="${db.alleleUrl(a.id)}" target="_blank" rel="noopener">${sanitizeZfinHtml(a.symbol)}</a><div style="font-size:11px;color:var(--muted);">${esc(a.id)}</div></td>
-            <td class="mono" style="font-size:12px;color:var(--ink-2);">${sanitizeZfinHtml(a.synonyms.filter((s) => s !== a.symbol).join(', ') || '—')}</td>
+            <td><a class="mono" style="font-weight:700;font-style:italic;" href="${db.alleleUrl(a.id)}" target="_blank" rel="noopener">${sanitizeZfinHtml(a.symbol)}</a><div style="font-size:12px;color:var(--muted);">${esc(a.id)}</div></td>
+            <td class="mono" style="font-size:13px;color:var(--ink-2);">${sanitizeZfinHtml(a.synonyms.filter((s) => s !== a.symbol).join(', ') || '—')}</td>
             <td><span class="pill pill-neutral">${esc(a.variantType || a.alterationType || 'allele')}</span></td>
-            <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${a.hasPhenotype ? '<span class="pill pill-good">Phenotype</span>' : ''}${a.hasDisease ? '<span class="pill pill-info">Disease</span>' : ''}${!a.hasPhenotype && !a.hasDisease ? '<span style="color:var(--subtle);font-size:11px;">Unannotated</span>' : ''}</div></td>
-            <td class="mono" style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${a.chromosome && a.start ? `chr${esc(a.chromosome)}:${fmtNum(a.start)}` : '—'}</td>
+            <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${a.hasPhenotype ? '<span class="pill pill-good">Phenotype</span>' : ''}${a.hasDisease ? '<span class="pill pill-info">Disease</span>' : ''}${!a.hasPhenotype && !a.hasDisease ? '<span style="color:var(--subtle);font-size:12px;">Unannotated</span>' : ''}</div></td>
+            <td class="mono" style="font-size:12.5px;color:var(--muted);white-space:nowrap;">${a.chromosome && a.start ? `chr${esc(a.chromosome)}:${fmtNum(a.start)}` : '—'}</td>
           </tr>
         `).join('')}</tbody>
       </table></div>` : `<div class="panel-body"><div class="empty-state">No ${db.db} alleles match the current filter.</div></div>`}
@@ -2278,7 +2278,7 @@ function renderAllelesAndModelsPanel(compact = false) {
               <h2 class="panel-title">${db.isMouse ? 'Mammalian Phenotypes (MP)' : 'Curated Phenotypes (ZFA/EQ)'} (${fmtNum(totalPhenos)})</h2>
               <span class="panel-sub">${db.db} ontology statements with PubMed references</span>
             </div>
-            <input id="pheno-search-input" class="input" style="width:160px;padding:5px 9px;font-size:12px;" type="text" value="${esc(state.phenoSearch)}" placeholder="Filter phenotypes…" />
+            <input id="pheno-search-input" class="input" style="width:160px;padding:5px 9px;font-size:13px;" type="text" value="${esc(state.phenoSearch)}" placeholder="Filter phenotypes…" />
           </div>
           ${filteredPhenos.length ? `<div class="table-wrap"><table class="data-table">
             <thead><tr><th>Phenotype Statement</th><th>Reference</th></tr></thead>
@@ -2286,7 +2286,7 @@ function renderAllelesAndModelsPanel(compact = false) {
               const ptHit = textMatchesPatient(p.statement, parsePatientTerms(state.patientPhenoRaw));
               return `<tr class="${ptHit ? 'pt-match-row' : ''}">
                 <td style="font-weight:500;">${sanitizeZfinHtml(p.statement)}${ptHit ? ' <span class="pill pill-good" style="margin-left:4px;">Match</span>' : ''}</td>
-                <td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">
+                <td style="font-size:12.5px;color:var(--muted);white-space:nowrap;">
                   ${p.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(p.pmid)}/" target="_blank" rel="noopener">${esc(p.citation || `PMID:${p.pmid}`)}</a>` : esc(p.citation || '—')}
                 </td>
               </tr>`;
@@ -2305,8 +2305,8 @@ function renderAllelesAndModelsPanel(compact = false) {
             <thead><tr><th>Genotype / Line</th><th>Associated Phenotypes</th></tr></thead>
             <tbody>${modelsList.slice(0, 30).map((mod) => `
               <tr>
-                <td><a class="mono" style="font-size:12px;font-weight:600;" href="${db.modelUrl(mod.id)}" target="_blank" rel="noopener">${sanitizeZfinHtml(mod.name)}</a><div style="font-size:10.5px;color:var(--muted);">${esc(mod.id)}</div></td>
-                <td style="font-size:12px;color:var(--ink-2);">${sanitizeZfinHtml(mod.phenotypes.join('; ') || '—')}</td>
+                <td><a class="mono" style="font-size:13px;font-weight:600;" href="${db.modelUrl(mod.id)}" target="_blank" rel="noopener">${sanitizeZfinHtml(mod.name)}</a><div style="font-size:11.5px;color:var(--muted);">${esc(mod.id)}</div></td>
+                <td style="font-size:13px;color:var(--ink-2);">${sanitizeZfinHtml(mod.phenotypes.join('; ') || '—')}</td>
               </tr>
             `).join('')}</tbody>
           </table></div>` : `<div class="panel-body"><div class="empty-state">No ${db.label.toLowerCase()} models listed for <em>${esc(model?.symbol || '')}</em>.</div></div>`}
@@ -2345,14 +2345,14 @@ function renderExpressionPanel() {
           <h2 class="panel-title">Top Expression Calls (${calls.length})</h2>
           <span class="panel-sub">Ranked by normalized Bgee expression score (0–100)</span>
         </div>
-        <input id="expr-search-input" class="input" style="width:190px;padding:5px 9px;font-size:12px;" type="text" value="${esc(state.exprFilter)}" placeholder="Filter tissue or stage…" />
+        <input id="expr-search-input" class="input" style="width:190px;padding:5px 9px;font-size:13px;" type="text" value="${esc(state.exprFilter)}" placeholder="Filter tissue or stage…" />
       </div>
       <div class="panel-body">
         ${filtered.length ? filtered.slice(0, 28).map((c) => `
           <div class="expr-row">
             <div><div class="expr-anat">${esc(c.anatomy)}</div><div class="expr-stage">${esc(c.stage)}</div></div>
             <div class="expr-bar-bg"><div class="expr-bar-fill" style="width:${Math.max(3, Math.min(100, c.score))}%;background:${c.score >= 80 ? 'var(--accent)' : c.score >= 60 ? '#2b8a96' : '#76bac3'};"></div></div>
-            <div class="expr-score">${c.score.toFixed(1)} ${c.quality === 'gold' ? '<span style="color:var(--emerald);font-size:10px;">●</span>' : ''}</div>
+            <div class="expr-score">${c.score.toFixed(1)} ${c.quality === 'gold' ? '<span style="color:var(--emerald);font-size:11.5px;">●</span>' : ''}</div>
           </div>
         `).join('') : '<div class="empty-state">No expression calls match this filter.</div>'}
       </div>
@@ -2415,8 +2415,8 @@ function renderNetworkAndLitPanel() {
             const terms = model?.go?.[cat]?.length ? model.go[cat] : (h.go?.[cat] || []);
             const srcTag = model?.go?.[cat]?.length ? db.label : 'Human fallback';
             return `<div style="margin-bottom:14px;">
-              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:6px;">${label} <span style="font-weight:500;">(${srcTag})</span></div>
-              <div class="chip-list">${terms.length ? terms.slice(0, 10).map((t) => `<span class="go-chip" title="${esc(t.id)}">${esc(t.term)}</span>`).join('') : '<span style="font-size:12px;color:var(--subtle);">None annotated</span>'}</div>
+              <div style="font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:6px;">${label} <span style="font-weight:500;">(${srcTag})</span></div>
+              <div class="chip-list">${terms.length ? terms.slice(0, 10).map((t) => `<span class="go-chip" title="${esc(t.id)}">${esc(t.term)}</span>`).join('') : '<span style="font-size:13px;color:var(--subtle);">None annotated</span>'}</div>
             </div>`;
           }).join('')}
         </div>
@@ -2453,25 +2453,25 @@ function renderIMPCPanel(compact = false) {
   const impc = m?.impc;
   const mgiAlleleCount = m?.alleles?.total ?? 0;
   const mgiRedirect = mgiAlleleCount > 0
-    ? `<div style="margin-top:8px;padding:7px 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;">
+    ? `<div style="margin-top:8px;padding:7px 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;">
          <strong>Where the mouse evidence actually lives:</strong> MGI curates <strong>${fmtNum(mgiAlleleCount)}</strong> published allele${mgiAlleleCount === 1 ? '' : 's'} for <em>${esc(m?.symbol || 'this gene')}</em>.
-         <button type="button" class="btn btn-sm" style="margin-left:8px;padding:2px 8px;font-size:11px;" data-jump-tab="mouse">Open Mouse / MGI Alleles →</button>
+         <button type="button" class="btn btn-sm" style="margin-left:8px;padding:2px 8px;font-size:12px;" data-jump-tab="mouse">Open Mouse / MGI Alleles →</button>
        </div>`
     : '';
 
   if (!impc) {
-    return compact ? '' : `<section class="panel"><div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">IMPC Standardized Knockout Phenotyping <span class="pill pill-neutral" style="margin-left:6px;font-size:10px;">Not in IMPC pipeline</span></h2><span class="panel-sub">mousephenotype.org — International Mouse Phenotyping Consortium</span></div></div><div class="panel-body"><div class="empty-state"><strong>Not tested in IMPC yet</strong> — no knockout phenotyping line is currently recorded for <em>${esc(m?.symbol || 'this gene')}</em>. Absence of an IMPC record does <strong>not</strong> mean absence of mouse phenotype.</div>${mgiRedirect}</div></section>`;
+    return compact ? '' : `<section class="panel"><div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">IMPC Standardized Knockout Phenotyping <span class="pill pill-neutral" style="margin-left:6px;font-size:11.5px;">Not in IMPC pipeline</span></h2><span class="panel-sub">mousephenotype.org — International Mouse Phenotyping Consortium</span></div></div><div class="panel-body"><div class="empty-state"><strong>Not tested in IMPC yet</strong> — no knockout phenotyping line is currently recorded for <em>${esc(m?.symbol || 'this gene')}</em>. Absence of an IMPC record does <strong>not</strong> mean absence of mouse phenotype.</div>${mgiRedirect}</div></section>`;
   }
 
   const pState = impc.pipelineState || (impc.totalCalls > 0 ? 'has_phenotypes' : 'not_in_pipeline');
   const phenos = impc.phenotypes || [];
   const stateBadge =
-    pState === 'has_phenotypes' ? `<span class="pill pill-good" style="margin-left:6px;font-size:10px;">Tested · ${fmtNum(impc.totalCalls)} significant</span>`
-    : pState === 'tested_no_phenotype' ? `<span class="pill pill-info" style="margin-left:6px;font-size:10px;">Tested · No significant phenotype</span>`
-    : pState === 'in_production' ? `<span class="pill pill-warn" style="margin-left:6px;font-size:10px;">In production · Not yet tested</span>`
-    : pState === 'planned' ? `<span class="pill pill-neutral" style="margin-left:6px;font-size:10px;">Planned · Not yet tested</span>`
-    : pState === 'withdrawn' ? `<span class="pill pill-bad" style="margin-left:6px;font-size:10px;">Line withdrawn · Not tested</span>`
-    : `<span class="pill pill-neutral" style="margin-left:6px;font-size:10px;">Not tested in IMPC</span>`;
+    pState === 'has_phenotypes' ? `<span class="pill pill-good" style="margin-left:6px;font-size:11.5px;">Tested · ${fmtNum(impc.totalCalls)} significant</span>`
+    : pState === 'tested_no_phenotype' ? `<span class="pill pill-info" style="margin-left:6px;font-size:11.5px;">Tested · No significant phenotype</span>`
+    : pState === 'in_production' ? `<span class="pill pill-warn" style="margin-left:6px;font-size:11.5px;">In production · Not yet tested</span>`
+    : pState === 'planned' ? `<span class="pill pill-neutral" style="margin-left:6px;font-size:11.5px;">Planned · Not yet tested</span>`
+    : pState === 'withdrawn' ? `<span class="pill pill-bad" style="margin-left:6px;font-size:11.5px;">Line withdrawn · Not tested</span>`
+    : `<span class="pill pill-neutral" style="margin-left:6px;font-size:11.5px;">Not tested in IMPC</span>`;
   const headingLabel = pState === 'has_phenotypes'
     ? `IMPC Knockout Mouse Phenotyping (${fmtNum(impc.totalCalls)} significant calls)`
     : `IMPC Knockout Mouse Phenotyping`;
@@ -2487,21 +2487,21 @@ function renderIMPCPanel(compact = false) {
       </div>
       <div class="panel-body">
         ${impc.lethalityFlag ? `<div class="impc-alert">⚠ Viability / Lethality Finding: ${esc(impc.lethalityFlag)}</div>` : ''}
-        ${impc.significantSystems?.length ? `<div style="margin-bottom:10px;"><span style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-right:6px;">Significant Systems:</span>${impc.significantSystems.map((s) => `<span class="pill pill-info" style="margin-right:4px;">${esc(s)}</span>`).join('')}</div>` : ''}
+        ${impc.significantSystems?.length ? `<div style="margin-bottom:10px;"><span style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-right:6px;">Significant Systems:</span>${impc.significantSystems.map((s) => `<span class="pill pill-info" style="margin-right:4px;">${esc(s)}</span>`).join('')}</div>` : ''}
         ${phenos.length ? `<div class="table-wrap"><table class="data-table">
           <thead><tr><th>Significant MP Phenotype</th><th>Zygosity</th><th>Allele</th><th>Life Stage</th></tr></thead>
           <tbody>${phenos.slice(0, compact ? 6 : 25).map((p) => {
             const ptHit = textMatchesPatient(p.mpTerm, parsePatientTerms(state.patientPhenoRaw));
             return `<tr class="${ptHit ? 'pt-match-row' : ''}">
-              <td style="font-weight:500;">${esc(p.mpTerm)} <span class="mono" style="font-size:10.5px;color:var(--muted);">${esc(p.mpId)}</span>${ptHit ? ' <span class="pill pill-good" style="margin-left:4px;">Match</span>' : ''}</td>
+              <td style="font-weight:500;">${esc(p.mpTerm)} <span class="mono" style="font-size:11.5px;color:var(--muted);">${esc(p.mpId)}</span>${ptHit ? ' <span class="pill pill-good" style="margin-left:4px;">Match</span>' : ''}</td>
               <td><span class="pill ${/lethal/i.test(p.mpTerm) ? 'pill-bad' : 'pill-neutral'}">${esc(p.zygosity || '—')}</span></td>
-              <td class="mono" style="font-size:11.5px;">${esc(p.allele).replace(/&lt;([^&]+)&gt;/g, '<sup>$1</sup>')}</td>
-              <td style="font-size:11.5px;color:var(--muted);">${esc(p.lifeStage || '—')}</td>
+              <td class="mono" style="font-size:12.5px;">${esc(p.allele).replace(/&lt;([^&]+)&gt;/g, '<sup>$1</sup>')}</td>
+              <td style="font-size:12.5px;color:var(--muted);">${esc(p.lifeStage || '—')}</td>
             </tr>`;
           }).join('')}</tbody>
         </table></div>` : (
           pState === 'tested_no_phenotype'
-            ? `<div style="font-size:12.5px;color:var(--ink-2);"><strong>Tested with no significant phenotype calls</strong> across ${impc.notSignificantSystems?.length || 'standard'} IMPC organ-system pipeline screens. ${impc.notSignificantSystems?.length ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;">${impc.notSignificantSystems.slice(0, 12).map((s) => `<span class="pill pill-neutral" style="font-size:10px;">${esc(s)}</span>`).join('')}</div>` : ''}</div>${mgiRedirect}`
+            ? `<div style="font-size:12.5px;color:var(--ink-2);"><strong>Tested with no significant phenotype calls</strong> across ${impc.notSignificantSystems?.length || 'standard'} IMPC organ-system pipeline screens. ${impc.notSignificantSystems?.length ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;">${impc.notSignificantSystems.slice(0, 12).map((s) => `<span class="pill pill-neutral" style="font-size:11.5px;">${esc(s)}</span>`).join('')}</div>` : ''}</div>${mgiRedirect}`
             : `<div style="font-size:12.5px;color:var(--ink-2);"><strong>Not yet phenotyped in IMPC</strong> (${esc(impc.phenotypeStatus || pState)}). Do <em>not</em> interpret absence of IMPC hits as absence of phenotype.</div>${mgiRedirect}`
         )}
       </div>
@@ -2527,7 +2527,7 @@ function renderAlphaFoldPanel(allow3D = false) {
       <div class="af3d-toolbar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <strong>Interactive 3D Structure</strong>
-          <span class="mono" style="font-size:11px;color:var(--muted);">${esc(humanAf.modelEntityId || humanAf.uniprotAcc)}</span>
+          <span class="mono" style="font-size:12px;color:var(--muted);">${esc(humanAf.modelEntityId || humanAf.uniprotAcc)}</span>
           ${selPos ? `<span class="pill pill-accent">Highlight: pos ${selPos}</span>` : ''}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -2544,7 +2544,7 @@ function renderAlphaFoldPanel(allow3D = false) {
         </div>
       </div>
       ${state.af3dOpen ? `
-        <div id="af3d-rmsd-slot" style="padding:${state.af3dSuperpose ? '6px 12px' : '0'};font-size:11px;color:var(--ink-2);display:${state.af3dSuperpose ? 'flex' : 'none'};gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);background:var(--surface-2);">
+        <div id="af3d-rmsd-slot" style="padding:${state.af3dSuperpose ? '6px 12px' : '0'};font-size:12px;color:var(--ink-2);display:${state.af3dSuperpose ? 'flex' : 'none'};gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);background:var(--surface-2);">
           <span><strong style="color:#4f46e5;">● Human</strong> (${esc(h?.symbol || '')})</span>
           ${state.af3dRmsd?.zf ? `<span><strong style="color:#059669;">● Zebrafish</strong> (${esc(z?.symbol || '')}) · RMSD <strong>${state.af3dRmsd.zf.rmsd} Å</strong> (${state.af3dRmsd.zf.alignedPairs} Cα)</span>` : ''}
           ${state.af3dRmsd?.mm ? `<span><strong style="color:#d97706;">● Mouse</strong> (${esc(m?.symbol || '')}) · RMSD <strong>${state.af3dRmsd.mm.rmsd} Å</strong> (${state.af3dRmsd.mm.alignedPairs} Cα)</span>` : ''}
@@ -2569,7 +2569,7 @@ function renderAlphaFoldPanel(allow3D = false) {
       <div class="panel-body">
         <div class="af-grid">
           ${entries.map((e) => {
-            if (!e.af) return `<div class="af-card"><div class="af-head"><strong>${e.label}</strong><span class="mono">—</span></div><div style="font-size:12px;color:var(--muted);">No AlphaFold model returned.</div></div>`;
+            if (!e.af) return `<div class="af-card"><div class="af-head"><strong>${e.label}</strong><span class="mono">—</span></div><div style="font-size:13px;color:var(--muted);">No AlphaFold model returned.</div></div>`;
             const a = e.af;
             const vh = Math.round((a.veryHigh || 0) * 100);
             const c = Math.round((a.confident || 0) * 100);
@@ -2577,7 +2577,7 @@ function renderAlphaFoldPanel(allow3D = false) {
             const vl = Math.round((a.veryLow || 0) * 100);
             return `<div class="af-card">
               <div class="af-head">
-                <div><strong>${e.label}</strong> <span class="mono" style="font-style:italic;color:var(--accent);font-size:12px;">${esc(e.sym || '')}</span></div>
+                <div><strong>${e.label}</strong> <span class="mono" style="font-style:italic;color:var(--accent);font-size:13px;">${esc(e.sym || '')}</span></div>
                 <span class="af-score">${a.globalPlddt != null ? a.globalPlddt.toFixed(1) : '—'}</span>
               </div>
               <div class="plddt-bar" title="Very high >90: ${vh}% | Confident 70-90: ${c}% | Low 50-70: ${l}% | Very low <50: ${vl}%">
@@ -2586,7 +2586,7 @@ function renderAlphaFoldPanel(allow3D = false) {
                 <span class="plddt-l" style="width:${l}%;"></span>
                 <span class="plddt-vl" style="width:${vl}%;"></span>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:6px;">
                 <span class="mono">${vh + c}% folded (≥70)</span>
                 <a href="${esc(a.entryUrl)}" target="_blank" rel="noopener">AlphaFold DB ↗</a>
               </div>
@@ -2804,10 +2804,10 @@ function renderOhnologDiffPanel() {
               <thead><tr><th>Top Cell Type</th><th style="color:#0b6b78;"><em>${esc(diff.geneA.symbol)}</em></th><th style="color:#b45309;"><em>${esc(diff.geneB.symbol)}</em></th><th>Bias</th></tr></thead>
               <tbody>${diff.cellTypes.slice(0, 8).map((c) => `
                 <tr>
-                  <td><div style="font-weight:600;font-size:12px;">${esc(c.name)}</div><div style="font-size:10.5px;color:var(--muted);">${esc(c.tissue)}</div></td>
-                  <td class="mono" style="font-size:11.5px;">${c.aPct.toFixed(1)}%</td>
-                  <td class="mono" style="font-size:11.5px;">${c.bPct.toFixed(1)}%</td>
-                  <td class="mono" style="font-size:11px;white-space:nowrap;">${Math.abs(c.diff) < 5 ? '<span style="color:var(--muted);">Shared</span>' : c.diff > 0 ? `<span style="color:#0b6b78;font-weight:700;">${esc(diff.geneA.symbol)} +${c.diff}%</span>` : `<span style="color:#b45309;font-weight:700;">${esc(diff.geneB.symbol)} +${Math.abs(c.diff).toFixed(1)}%</span>`}</td>
+                  <td><div style="font-weight:600;font-size:13px;">${esc(c.name)}</div><div style="font-size:11.5px;color:var(--muted);">${esc(c.tissue)}</div></td>
+                  <td class="mono" style="font-size:12.5px;">${c.aPct.toFixed(1)}%</td>
+                  <td class="mono" style="font-size:12.5px;">${c.bPct.toFixed(1)}%</td>
+                  <td class="mono" style="font-size:12px;white-space:nowrap;">${Math.abs(c.diff) < 5 ? '<span style="color:var(--muted);">Shared</span>' : c.diff > 0 ? `<span style="color:#0b6b78;font-weight:700;">${esc(diff.geneA.symbol)} +${c.diff}%</span>` : `<span style="color:#b45309;font-weight:700;">${esc(diff.geneB.symbol)} +${Math.abs(c.diff).toFixed(1)}%</span>`}</td>
                 </tr>
               `).join('')}</tbody>
             </table>
@@ -2826,7 +2826,7 @@ function renderACMGInner() {
       <div class="acmg-card ${esc(c.status)}">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="acmg-code">${esc(c.code)}</span>
-          <span class="pill ${c.status === 'supporting' ? 'pill-good' : c.status === 'partial' ? 'pill-warn' : c.status === 'against' ? 'pill-bad' : 'pill-neutral'}" style="font-size:9.5px;">${c.status === 'supporting' ? 'Supporting' : c.status === 'partial' ? 'Review' : c.status === 'against' ? 'Against' : 'Pending'}</span>
+          <span class="pill ${c.status === 'supporting' ? 'pill-good' : c.status === 'partial' ? 'pill-warn' : c.status === 'against' ? 'pill-bad' : 'pill-neutral'}" style="font-size:11px;">${c.status === 'supporting' ? 'Supporting' : c.status === 'partial' ? 'Review' : c.status === 'against' ? 'Against' : 'Pending'}</span>
         </div>
         <div class="acmg-title">${esc(c.title)}</div>
         <div class="acmg-note">${esc(c.note)}</div>
@@ -2870,10 +2870,10 @@ function renderTissueCrosswalkPanel() {
           <tbody>${rows.map((r) => `
             <tr>
               <td style="font-weight:600;white-space:nowrap;">${esc(r.label)}</td>
-              <td style="font-size:12px;">${r.gtex ? `<strong>${r.gtex.tpm.toFixed(1)}</strong> <span style="color:var(--muted);">(${esc(r.gtex.tissue)})</span>` : '—'}</td>
-              <td style="font-size:12px;">${r.dc ? `<strong>${r.dc.pct.toFixed(1)}%</strong> <span style="color:var(--muted);">(${esc(r.dc.name)})</span>` : '—'}</td>
-              <td class="mono" style="font-size:11.5px;">${r.zf ? `${r.zf.score.toFixed(0)} <span style="color:var(--muted);font-family:var(--font-sans);">(${esc(r.zf.stage)})</span>` : '—'}</td>
-              <td class="mono" style="font-size:11.5px;">${r.mm ? `${r.mm.score.toFixed(0)} <span style="color:var(--muted);font-family:var(--font-sans);">(${esc(r.mm.stage)})</span>` : '—'}</td>
+              <td style="font-size:13px;">${r.gtex ? `<strong>${r.gtex.tpm.toFixed(1)}</strong> <span style="color:var(--muted);">(${esc(r.gtex.tissue)})</span>` : '—'}</td>
+              <td style="font-size:13px;">${r.dc ? `<strong>${r.dc.pct.toFixed(1)}%</strong> <span style="color:var(--muted);">(${esc(r.dc.name)})</span>` : '—'}</td>
+              <td class="mono" style="font-size:12.5px;">${r.zf ? `${r.zf.score.toFixed(0)} <span style="color:var(--muted);font-family:var(--font-sans);">(${esc(r.zf.stage)})</span>` : '—'}</td>
+              <td class="mono" style="font-size:12.5px;">${r.mm ? `${r.mm.score.toFixed(0)} <span style="color:var(--muted);font-family:var(--font-sans);">(${esc(r.mm.stage)})</span>` : '—'}</td>
             </tr>
           `).join('')}</tbody>
         </table>
@@ -2887,7 +2887,7 @@ function renderPartnerModelsInner() {
   const m = getModel();
   const db = modDbInfo(m);
   if (state.partnerModelsLoading) {
-    return `<div style="font-size:12px;color:var(--muted);">Checking existing ${db.db} mutants &amp; phenotypes across top STRING binding partners…</div>`;
+    return `<div style="font-size:13px;color:var(--muted);">Checking existing ${db.db} mutants &amp; phenotypes across top STRING binding partners…</div>`;
   }
   const rows = state.partnerModels || [];
   if (!rows.length) return `<div class="empty-state">No STRING partner mutant summaries returned for ${db.label}.</div>`;
@@ -2898,7 +2898,7 @@ function renderPartnerModelsInner() {
         <tbody>${rows.map((p) => `
           <tr class="clickable" data-jump-gene="${esc(p.symbol)}">
             <td class="mono" style="font-style:italic;font-weight:700;color:var(--accent);">${esc(p.symbol)}</td>
-            <td class="mono" style="font-size:11.5px;color:var(--muted);">${esc(p.modId || '—')}</td>
+            <td class="mono" style="font-size:12.5px;color:var(--muted);">${esc(p.modId || '—')}</td>
             <td class="mono" style="font-weight:600;">${fmtNum(p.alleles)}</td>
             <td class="mono" style="font-weight:600;color:${p.phenotypes > 0 ? 'var(--emerald)' : 'var(--muted)'};">${fmtNum(p.phenotypes)}</td>
             <td><button type="button" class="btn btn-sm" data-jump-gene="${esc(p.symbol)}">Explore →</button></td>
@@ -2950,7 +2950,7 @@ function renderAssayPlannerPanel() {
               <span class="pill pill-accent">${esc(plan.fishTimeline)}</span>
             </div>
             <ul>${plan.fishSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-            <div style="margin-top:8px;font-size:11.5px;"><strong>Suggested Readouts:</strong> ${esc(plan.readouts.join(' · '))}</div>
+            <div style="margin-top:8px;font-size:12.5px;"><strong>Suggested Readouts:</strong> ${esc(plan.readouts.join(' · '))}</div>
           </div>
           <div class="planner-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2985,10 +2985,10 @@ function renderPhenotypeConcordancePanel() {
   const ptTerms = parsePatientTerms(state.patientPhenoRaw);
   const sim = state.data.phenotypeSimilarity;
   const renderSimCard = (label, s, cls) => {
-    if (!s) return `<div class="semsim-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:12px;">${label}</strong><span class="pill pill-neutral">No uPheno terms</span></div><div style="font-size:11px;color:var(--muted);margin-top:4px;">No Monarch ontology terms available for semantic comparison.</div></div>`;
+    if (!s) return `<div class="semsim-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:13px;">${label}</strong><span class="pill pill-neutral">No uPheno terms</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px;">No Monarch ontology terms available for semantic comparison.</div></div>`;
     return `<div class="semsim-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-        <strong style="font-size:12px;">${label} <span style="font-weight:400;color:var(--muted);">(${s.modelTermCount} terms)</span></strong>
+        <strong style="font-size:13px;">${label} <span style="font-weight:400;color:var(--muted);">(${s.modelTermCount} terms)</span></strong>
         <span class="pill ${cls}">Avg IC ${s.averageScore != null ? s.averageScore.toFixed(1) : '—'} · Best ${s.bestScore != null ? s.bestScore.toFixed(1) : '—'}</span>
       </div>
       ${(s.topMatches || []).slice(0, 3).map((mt) => `
@@ -3041,7 +3041,7 @@ function renderPhenotypeConcordancePanel() {
                 ${cellHtml(r.human, 'hit-h')}
                 ${cellHtml(r.zebrafish, 'hit-z')}
                 ${cellHtml(r.mouse, 'hit-m')}
-                <td style="font-size:11.5px;color:var(--muted);max-width:340px;">${esc(sample.join(' · ') || '—')}</td>
+                <td style="font-size:12.5px;color:var(--muted);max-width:340px;">${esc(sample.join(' · ') || '—')}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -3080,11 +3080,11 @@ function renderGenCCPanel() {
               <td><span class="pill ${clsTone(it.classification)}">${esc(it.classification)}</span></td>
               <td>
                 <div style="font-weight:600;">${esc(it.diseaseTitle)}</div>
-                <div class="mono" style="font-size:10.5px;color:var(--muted);">${esc(it.diseaseId)}${it.originalId && it.originalId !== it.diseaseId ? ` · ${esc(it.originalId)}` : ''}</div>
+                <div class="mono" style="font-size:11.5px;color:var(--muted);">${esc(it.diseaseId)}${it.originalId && it.originalId !== it.diseaseId ? ` · ${esc(it.originalId)}` : ''}</div>
               </td>
-              <td style="font-size:12px;">${esc(it.moi || '—')}</td>
-              <td style="font-size:12px;">${it.reportUrl ? `<a href="${esc(it.reportUrl)}" target="_blank" rel="noopener">${esc(it.submitter)} ↗</a>` : esc(it.submitter)}</td>
-              <td class="mono" style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${esc(it.date || '—')}</td>
+              <td style="font-size:13px;">${esc(it.moi || '—')}</td>
+              <td style="font-size:13px;">${it.reportUrl ? `<a href="${esc(it.reportUrl)}" target="_blank" rel="noopener">${esc(it.submitter)} ↗</a>` : esc(it.submitter)}</td>
+              <td class="mono" style="font-size:12.5px;color:var(--muted);white-space:nowrap;">${esc(it.date || '—')}</td>
             </tr>
           `).join('')}</tbody>
         </table>
@@ -3125,11 +3125,11 @@ function renderDrugsPanel(compact = false) {
             const zf = enrichDrugForZebrafish(d, conc);
             return `
             <tr>
-              <td style="font-weight:600;"><a href="https://platform.opentargets.org/drug/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.name)} ↗</a><div class="mono" style="font-size:10.5px;color:var(--muted);">${esc(d.id)} · ${esc(d.drugType || '—')}</div></td>
+              <td style="font-weight:600;"><a href="https://platform.opentargets.org/drug/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.name)} ↗</a><div class="mono" style="font-size:11.5px;color:var(--muted);">${esc(d.id)} · ${esc(d.drugType || '—')}</div></td>
               <td><span class="pill ${stageTone(d.stageKey)}">${esc(d.stage)}</span></td>
               <td><span class="pill ${assayTone(zf.assayability)}">${esc(zf.assayability)}</span></td>
-              <td style="font-size:11.5px;color:var(--ink-2);"><div>${esc(zf.endpoint)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px;">${esc(zf.deliveryHint)} · ${esc(zf.bbbHint)}</div></td>
-              <td style="font-size:12px;color:var(--muted);">${esc(d.indications?.join('; ') || '—')}</td>
+              <td style="font-size:12.5px;color:var(--ink-2);"><div>${esc(zf.endpoint)}</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(zf.deliveryHint)} · ${esc(zf.bbbHint)}</div></td>
+              <td style="font-size:13px;color:var(--muted);">${esc(d.indications?.join('; ') || '—')}</td>
             </tr>`;
           }).join('')}</tbody>
         </table>
@@ -3157,7 +3157,7 @@ function renderGTExAndHPAPanel(compact = false) {
         <div class="panel-body">
           ${gtex?.tissues?.length ? gtex.tissues.slice(0, compact ? 8 : 22).map((t) => `
             <div class="expr-row" style="grid-template-columns:175px 1fr 68px;">
-              <div class="expr-anat" style="font-size:12px;">${esc(t.tissue)}</div>
+              <div class="expr-anat" style="font-size:13px;">${esc(t.tissue)}</div>
               <div class="expr-bar-bg"><div class="expr-bar-fill" style="width:${Math.max(2, Math.min(100, (t.tpm / maxTpm) * 100))}%;background:#175cd3;"></div></div>
               <div class="expr-score">${t.tpm.toFixed(1)}</div>
             </div>
@@ -3305,9 +3305,9 @@ function renderDaniocellPanel(compact = false) {
                 <div class="field-label" style="margin-bottom:6px;">Major Tissue Compartments (20)</div>
                 ${(dc.topTissues || []).slice(0, 10).map((t) => `
                   <div class="expr-row" style="grid-template-columns:130px 1fr 90px;padding:4px 0;">
-                    <div class="expr-anat" style="font-size:11.5px;text-transform:capitalize;">${esc(t.name)}</div>
+                    <div class="expr-anat" style="font-size:12.5px;text-transform:capitalize;">${esc(t.name)}</div>
                     <div class="expr-bar-bg" style="height:10px;"><div class="expr-bar-fill" style="width:${Math.max(2, Math.min(100, (t.mean / maxTisMean) * 100))}%;background:var(--accent);"></div></div>
-                    <div class="expr-score" style="font-size:10.5px;">${t.pct.toFixed(0)}% · ${t.mean.toFixed(2)}</div>
+                    <div class="expr-score" style="font-size:11.5px;">${t.pct.toFixed(0)}% · ${t.mean.toFixed(2)}</div>
                   </div>
                 `).join('') || '<div class="empty-state">No compartment calls above threshold.</div>'}
               </div>
@@ -3367,18 +3367,18 @@ function renderGeneFamilyInner() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
       <div class="edit-card">
         <div class="insilico-lbl">Human Paralogs (${fam?.humanParalogs?.length || 0}${fam?.totalFound > 10 ? ` of ${fam.totalFound}` : ''})</div>
-        <div style="font-size:11px;color:var(--muted);margin:3px 0 6px;">Click any paralog to evaluate redundancy in TailFinBase:</div>
-        <div class="id-chips">${humanChips || `<span style="font-size:11.5px;color:var(--muted);">No human paralogs returned for ${esc(hSym)}.</span>`}</div>
+        <div style="font-size:12px;color:var(--muted);margin:3px 0 6px;">Click any paralog to evaluate redundancy in TailFinBase:</div>
+        <div class="id-chips">${humanChips || `<span style="font-size:12.5px;color:var(--muted);">No human paralogs returned for ${esc(hSym)}.</span>`}</div>
       </div>
       <div class="edit-card">
         <div class="insilico-lbl">Zebrafish Orthologs / Ohnologs (${zfParalogs.length})</div>
-        <div style="font-size:11px;color:var(--muted);margin:3px 0 6px;">Teleost 3R duplication context (<em>Danio rerio</em>):</div>
-        <div class="id-chips">${zfChips || `<span style="font-size:11.5px;color:var(--muted);">None mapped</span>`}</div>
+        <div style="font-size:12px;color:var(--muted);margin:3px 0 6px;">Teleost 3R duplication context (<em>Danio rerio</em>):</div>
+        <div class="id-chips">${zfChips || `<span style="font-size:12.5px;color:var(--muted);">None mapped</span>`}</div>
       </div>
       <div class="edit-card">
         <div class="insilico-lbl">Mouse Orthologs / Paralogs (${mmParalogs.length})</div>
-        <div style="font-size:11px;color:var(--muted);margin:3px 0 6px;">Mammalian ortholog context (<em>Mus musculus</em>):</div>
-        <div class="id-chips">${mmChips || `<span style="font-size:11.5px;color:var(--muted);">None mapped</span>`}</div>
+        <div style="font-size:12px;color:var(--muted);margin:3px 0 6px;">Mammalian ortholog context (<em>Mus musculus</em>):</div>
+        <div class="id-chips">${mmChips || `<span style="font-size:12.5px;color:var(--muted);">None mapped</span>`}</div>
       </div>
     </div>
   `;
@@ -3415,11 +3415,11 @@ function renderMouseDevInner() {
         return `
           <div class="edit-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:12px;">${esc(s.label)}</strong>
-              <span class="mono" style="font-size:10.5px;color:var(--muted);">${s.calls} calls</span>
+              <strong style="font-size:13px;">${esc(s.label)}</strong>
+              <span class="mono" style="font-size:11.5px;color:var(--muted);">${s.calls} calls</span>
             </div>
             <div class="meter-bar" style="margin:6px 0;"><div class="meter-fill" style="width:${pct}%;background:var(--amber);"></div></div>
-            <div style="font-size:10.5px;color:var(--ink-2);line-height:1.35;">
+            <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;">
               ${s.topTissues.length ? s.topTissues.map((t) => esc(t.name)).join(', ') : '<span style="color:var(--muted);">No calls in window</span>'}
             </div>
           </div>
@@ -3453,7 +3453,7 @@ function renderF0GuidesInner() {
     return `<div style="font-size:12.5px;color:var(--muted);">Scanning zebrafish ${esc(z?.symbol || '')} CDS under Lin et al. 2025 first-half functional domain rules…</div>`;
   }
   if (state.f0GuidesError) {
-    return `<div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    return `<div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>Could not reach F0 guide index</strong> (${esc(state.f0GuidesError)}) — this is a transient fetch error, not an absence of guides.</span>
       <button type="button" class="btn btn-sm btn-primary" data-retry-f0="1">Retry</button>
     </div>`;
@@ -3463,16 +3463,16 @@ function renderF0GuidesInner() {
   }
   const pair = fg.recommendedPair;
   const ohnoNote = state.data?.hasOhnologDuplication
-    ? `<div style="margin-top:6px;padding:7px 10px;background:var(--amber-soft,rgba(245,158,11,0.1));border:1px solid color-mix(in srgb, var(--amber) 40%, transparent);border-radius:var(--r-sm);font-size:11.5px;"><strong>Ohnolog Multiplex Tip:</strong> Lin et al. 2025 achieved 95% triple-KO penetrance with 1 optimized guide per gene. Combine 1 top guide for <code>${esc(z?.symbol || '')}</code> with 1 for its ohnolog partner.</div>`
+    ? `<div style="margin-top:6px;padding:7px 10px;background:var(--amber-soft,rgba(245,158,11,0.1));border:1px solid color-mix(in srgb, var(--amber) 40%, transparent);border-radius:var(--r-sm);font-size:12.5px;"><strong>Ohnolog Multiplex Tip:</strong> Lin et al. 2025 achieved 95% triple-KO penetrance with 1 optimized guide per gene. Combine 1 top guide for <code>${esc(z?.symbol || '')}</code> with 1 for its ohnolog partner.</div>`
     : '';
   const preBadge = fg.precomputed
-    ? `<span class="pill pill-good" style="font-size:10px;" title="${esc(fg.assembly || 'GRCz12tu')} · ${esc(fg.txId || '')} (${esc(fg.chrom || '')})">✓ Precomputed GRCz12tu · Lindel</span>`
+    ? `<span class="pill pill-good" style="font-size:11.5px;" title="${esc(fg.assembly || 'GRCz12tu')} · ${esc(fg.txId || '')} (${esc(fg.chrom || '')})">✓ Precomputed GRCz12tu · Lindel</span>`
     : '';
   const hasLindel = fg.topGuides.some((g) => g.lindelScore != null);
   const pr = fg.top1Primers;
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-      <div style="font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <div style="font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         ${preBadge}
         <span>Target zone: <strong>${esc(fg.domainName)}</strong> (aa <code>${fg.domainStartAa}–${fg.firstHalfEndAa}</code>, first 50% of <code>${fg.domainStartAa}–${fg.domainEndAa}</code>) · <strong>${fg.firstHalfCandidates}</strong> first-half <code>NGG</code> sites${fg.chrom ? ` · <code>${esc(fg.chrom)}</code>` : ''}${fg.txId ? ` (<code>${esc(fg.txId)}</code>)` : ''}</span>
       </div>
@@ -3483,29 +3483,29 @@ function renderF0GuidesInner() {
       </div>
     </div>
     ${pair ? `
-      <div style="margin-bottom:10px;padding:9px 11px;background:color-mix(in srgb, var(--emerald) 7%, var(--surface));border:1px solid color-mix(in srgb, var(--emerald) 35%, transparent);border-radius:var(--r-sm);font-size:12px;">
+      <div style="margin-bottom:10px;padding:9px 11px;background:color-mix(in srgb, var(--emerald) 7%, var(--surface));border:1px solid color-mix(in srgb, var(--emerald) 35%, transparent);border-radius:var(--r-sm);font-size:13px;">
         <strong>Recommended 2-Guide F0 Pair:</strong> <code>${esc(pair.guide1.spacer)}</code> (aa ${pair.guide1.cutAa ?? '—'}${pair.guide1.lindelScore != null ? `, Lindel <strong>${pair.guide1.lindelScore}</strong>` : ''}) + <code>${esc(pair.guide2.spacer)}</code> (aa ${pair.guide2.cutAa ?? '—'}${pair.guide2.lindelScore != null ? `, Lindel <strong>${pair.guide2.lindelScore}</strong>` : ''}) — cut-site spacing: <strong>${pair.distanceBp.toLocaleString()} bp</strong> (${pair.distanceBp >= 100 ? '✓ ≥100 bp rule met' : 'check spacing'}${pair.bothLindel75 ? ' · ✓ both Lindel ≥75' : ''})
       </div>
     ` : ''}
     <div class="table-wrap">
-      <table class="data-table" style="font-size:11.5px;">
+      <table class="data-table" style="font-size:12.5px;">
         <thead><tr><th title="Composite Lin et al. 2025 heuristic score (sorted descending; Lindel tie-break)">Lin Score</th>${hasLindel ? '<th title="Predicted frameshift probability (shendurelab/Lindel, target ≥75)">Lindel</th>' : ''}<th>20-nt Spacer (5′→3′)</th><th>PAM / Pos</th><th>T7 IVT Motif</th><th>GC%</th><th>53-nt T7 Oligo (IVT)</th></tr></thead>
         <tbody>
           ${fg.topGuides.map((g) => `
             <tr>
-              <td><strong class="mono">${g.linScore}</strong><div style="font-size:9.5px;color:${g.inFirstHalf ? 'var(--emerald)' : 'var(--amber)'};">${g.inFirstHalf ? '1st half' : '2nd half'}</div></td>
-              ${hasLindel ? `<td><strong class="mono" style="color:${g.lindelPass ? 'var(--emerald)' : 'var(--amber)'};">${g.lindelScore != null ? g.lindelScore : '—'}</strong>${g.exactChrHits != null ? `<div style="font-size:9.5px;color:var(--muted);">${g.exactChrHits} chr hit${g.exactChrHits === 1 ? '' : 's'}</div>` : ''}</td>` : ''}
+              <td><strong class="mono">${g.linScore}</strong><div style="font-size:11px;color:${g.inFirstHalf ? 'var(--emerald)' : 'var(--amber)'};">${g.inFirstHalf ? '1st half' : '2nd half'}</div></td>
+              ${hasLindel ? `<td><strong class="mono" style="color:${g.lindelPass ? 'var(--emerald)' : 'var(--amber)'};">${g.lindelScore != null ? g.lindelScore : '—'}</strong>${g.exactChrHits != null ? `<div style="font-size:11px;color:var(--muted);">${g.exactChrHits} chr hit${g.exactChrHits === 1 ? '' : 's'}</div>` : ''}</td>` : ''}
               <td>
                 <div style="display:flex;align-items:center;gap:4px;">
-                  <code class="mono" style="font-size:10.5px;">${esc(g.spacer)}</code>
-                  <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:9.5px;" data-copy-text="${esc(g.spacer)}">Copy</button>
+                  <code class="mono" style="font-size:11.5px;">${esc(g.spacer)}</code>
+                  <button type="button" class="btn btn-sm" style="padding:1px 5px;font-size:11px;" data-copy-text="${esc(g.spacer)}">Copy</button>
                 </div>
               </td>
-              <td class="mono">${esc(g.pam)} (${esc(g.strand)})<div style="font-size:9.5px;color:var(--muted);">aa ${g.cutAa ?? '—'}</div></td>
-              <td><span class="pill ${g.t7Tier.startsWith('GG') ? 'pill-good' : g.t7Tier.includes('Good') ? 'pill-info' : 'pill-neutral'}" style="font-size:9.5px;">${esc(g.t7Tier)}</span></td>
+              <td class="mono">${esc(g.pam)} (${esc(g.strand)})<div style="font-size:11px;color:var(--muted);">aa ${g.cutAa ?? '—'}</div></td>
+              <td><span class="pill ${g.t7Tier.startsWith('GG') ? 'pill-good' : g.t7Tier.includes('Good') ? 'pill-info' : 'pill-neutral'}" style="font-size:11px;">${esc(g.t7Tier)}</span></td>
               <td class="mono">${g.gcPct}%${g.hasPolyT ? ' <span style="color:var(--crimson);">TTTT</span>' : ''}</td>
               <td>
-                <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 7px;" data-copy-text="${esc(g.t7Oligo)}" title="${esc(g.t7Oligo)}">Copy 53-nt T7 Oligo</button>
+                <button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 7px;" data-copy-text="${esc(g.t7Oligo)}" title="${esc(g.t7Oligo)}">Copy 53-nt T7 Oligo</button>
               </td>
             </tr>
           `).join('')}
@@ -3518,30 +3518,30 @@ function renderF0GuidesInner() {
       const rp = buildAmpliconRepairPreview(primaryGuide, pr);
       return `
         ${pr ? `
-          <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.08));border:1px solid var(--border);border-radius:var(--r-sm);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div><strong>Flanking Genotyping Primers (${esc(guideTag)})</strong> (${pr.amplicon_bp} bp amplicon): Fwd <code>${esc(pr.fwd)}</code> (<span style="color:${pr.fwd_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.fwd_tm}°C</span>) · Rev <code>${esc(pr.rev)}</code> (<span style="color:${pr.rev_tm < 55 ? 'var(--crimson);font-weight:700' : 'inherit'};">Tm ${pr.rev_tm}°C</span>)${pr.delta_tm != null ? ` · ΔTm ${pr.delta_tm}°C` : ''}</div>
-            ${pr.primerWarning ? `<div style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:11px;"><strong>⚠ ${esc(pr.primerWarning)}</strong></div>` : ''}
+            ${pr.primerWarning ? `<div style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12px;"><strong>⚠ ${esc(pr.primerWarning)}</strong></div>` : ''}
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.m13_fwd || pr.fwd)}" ${pr.primerWarning ? 'disabled title="Disabled: Tm/ΔTm out of range — redesign primers"' : ''}>Copy M13F-Fwd</button>
-              <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(pr.rev)}" ${pr.primerWarning ? 'disabled title="Disabled: Tm/ΔTm out of range — redesign primers"' : ''}>Copy Rev</button>
+              <button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-copy-text="${esc(pr.m13_fwd || pr.fwd)}" ${pr.primerWarning ? 'disabled title="Disabled: Tm/ΔTm out of range — redesign primers"' : ''}>Copy M13F-Fwd</button>
+              <button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-copy-text="${esc(pr.rev)}" ${pr.primerWarning ? 'disabled title="Disabled: Tm/ΔTm out of range — redesign primers"' : ''}>Copy Rev</button>
             </div>
           </div>
         ` : ''}
         ${rp ? `
-          <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.06));border:1px solid var(--border);border-radius:var(--r-sm);font-size:11px;">
+          <div style="margin-top:8px;padding:8px 11px;background:var(--surface-2,rgba(148,163,184,0.06));border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
               <strong>Sanger / ICE Cut-Site Reference (${esc(guideTag)} · <code class="mono">${esc(primaryGuide.spacer)}</code>)</strong>
-              <button type="button" class="btn btn-sm" style="font-size:9.5px;padding:1px 6px;" data-copy-text="${esc(rp.left + rp.right)}">Copy 60-bp Ref</button>
+              <button type="button" class="btn btn-sm" style="font-size:11px;padding:1px 6px;" data-copy-text="${esc(rp.left + rp.right)}">Copy 60-bp Ref</button>
             </div>
-            <div class="mono" style="font-size:10.5px;word-break:break-all;margin-bottom:5px;">${esc(rp.left)}<span style="color:var(--crimson);font-weight:800;">▼</span>${esc(rp.right)}</div>
+            <div class="mono" style="font-size:11.5px;word-break:break-all;margin-bottom:5px;">${esc(rp.left)}<span style="color:var(--crimson);font-weight:800;">▼</span>${esc(rp.right)}</div>
             <div style="display:flex;flex-wrap:wrap;gap:5px;">
-              ${rp.outcomes.map((o) => `<span class="pill ${o.type === 'Frameshift' ? 'pill-good' : 'pill-warn'}" style="font-size:9.5px;" title="${esc(o.note)}">${esc(o.indel)} ${esc(o.type)}</span>`).join('')}
+              ${rp.outcomes.map((o) => `<span class="pill ${o.type === 'Frameshift' ? 'pill-good' : 'pill-warn'}" style="font-size:11px;" title="${esc(o.note)}">${esc(o.indel)} ${esc(o.type)}</span>`).join('')}
             </div>
           </div>
         ` : ''}
       `;
     })()}
-    <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">
       T7 template format: <code>ttaatacgactcactata</code> + 20-nt spacer + <code>gttttagagctagaa</code> (Lin et al., <em>NAR</em> 2025). ${fg.precomputed ? 'Scores precomputed on gapless <strong>GRCz12tu</strong> using official <code>shendurelab/Lindel</code> with per-chromosome exact off-target counts.' : 'Always verify <strong>Lindel &gt; 75</strong> / <strong>FORECasT &gt; 70</strong> and off-targets in CRISPOR (<em>danRer11</em>) before ordering.'}
     </div>
     ${ohnoNote}
@@ -3571,7 +3571,7 @@ function renderPcs2Inner() {
     return `<div style="font-size:12.5px;color:var(--muted);">Checking zebrafish ${esc(z?.symbol || '')} CDS against pCS2+ MCS sites (BamHI/XbaI preferred, SP6 IVT)…</div>`;
   }
   if (state.pcs2Error) {
-    return `<div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    return `<div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>Could not reach zebrafish CDS index</strong> (${esc(state.pcs2Error)}) — this is a transient fetch error, not a missing transcript.</span>
       <button type="button" class="btn btn-sm btn-primary" data-retry-pcs2="1">Retry</button>
     </div>`;
@@ -3583,15 +3583,15 @@ function renderPcs2Inner() {
   const s3 = p.selected3Prime;
   const lin = p.recommendedLinearizer;
   const pairBadge = p.preferredPairAvailable
-    ? `<span class="pill pill-good" style="font-size:10px;">✓ Preferred BamHI + XbaI (0 internal cuts)</span>`
-    : (s5 && s3 ? `<span class="pill pill-warn" style="font-size:10px;">Auto-selected unique pair: ${esc(s5.name)} + ${esc(s3.name)}</span>` : `<span class="pill pill-bad" style="font-size:10px;">No unique 2-enzyme MCS pair</span>`);
+    ? `<span class="pill pill-good" style="font-size:11.5px;">✓ Preferred BamHI + XbaI (0 internal cuts)</span>`
+    : (s5 && s3 ? `<span class="pill pill-warn" style="font-size:11.5px;">Auto-selected unique pair: ${esc(s5.name)} + ${esc(s3.name)}</span>` : `<span class="pill pill-bad" style="font-size:11.5px;">No unique 2-enzyme MCS pair</span>`);
   const srcBadge = p.source === 'local_GRCz12tu'
-    ? `<span class="pill pill-info" style="font-size:10px;">Local GRCz12tu CDS</span>`
-    : `<span class="pill pill-neutral" style="font-size:10px;">${esc(p.source)}</span>`;
+    ? `<span class="pill pill-info" style="font-size:11.5px;">Local GRCz12tu CDS</span>`
+    : `<span class="pill pill-neutral" style="font-size:11.5px;">${esc(p.source)}</span>`;
 
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;">
         ${pairBadge}
         ${srcBadge}
         <span style="color:var(--muted);"><code>${esc(p.txId)}</code> · <strong>${p.cdsLengthBp.toLocaleString()} bp</strong> (${p.proteinLengthAa} aa)${p.hasStartAtg ? ' · ATG ✓' : ' · <span style="color:var(--amber);">check ATG</span>'}</span>
@@ -3604,32 +3604,32 @@ function renderPcs2Inner() {
     </div>
     ${p.primers ? `
       <div class="table-wrap" style="margin-bottom:10px;">
-        <table class="data-table" style="font-size:11.5px;">
+        <table class="data-table" style="font-size:12.5px;">
           <thead><tr><th>Primer</th><th>Site / Features</th><th>Sequence (5′→3′)</th><th>Len / Anneal Tm</th><th></th></tr></thead>
           <tbody>
             <tr>
-              <td><strong>${esc(p.primers.fwd.name)}</strong><div style="font-size:9.5px;color:var(--muted);">5′ Forward</div></td>
-              <td><span class="pill pill-good" style="font-size:9.5px;">${esc(s5.name)}</span> <span class="pill pill-info" style="font-size:9.5px;">Kozak</span></td>
-              <td><code class="mono" style="font-size:10.5px;word-break:break-all;">${esc(p.primers.fwd.clamp)}<u>${esc(p.primers.fwd.site)}</u><b>${esc(p.primers.fwd.kozak)}</b>${esc(p.primers.fwd.annealSeq)}</code></td>
-              <td class="mono">${p.primers.fwd.length} nt<div style="font-size:9.5px;color:var(--muted);">Tm ${p.primers.fwd.annealTm}°C · GC ${p.primers.fwd.annealGc}%</div></td>
-              <td><button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(p.primers.fwd.sequence)}">Copy</button></td>
+              <td><strong>${esc(p.primers.fwd.name)}</strong><div style="font-size:11px;color:var(--muted);">5′ Forward</div></td>
+              <td><span class="pill pill-good" style="font-size:11px;">${esc(s5.name)}</span> <span class="pill pill-info" style="font-size:11px;">Kozak</span></td>
+              <td><code class="mono" style="font-size:11.5px;word-break:break-all;">${esc(p.primers.fwd.clamp)}<u>${esc(p.primers.fwd.site)}</u><b>${esc(p.primers.fwd.kozak)}</b>${esc(p.primers.fwd.annealSeq)}</code></td>
+              <td class="mono">${p.primers.fwd.length} nt<div style="font-size:11px;color:var(--muted);">Tm ${p.primers.fwd.annealTm}°C · GC ${p.primers.fwd.annealGc}%</div></td>
+              <td><button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-copy-text="${esc(p.primers.fwd.sequence)}">Copy</button></td>
             </tr>
             <tr>
-              <td><strong>${esc(p.primers.rev.name)}</strong><div style="font-size:9.5px;color:var(--muted);">3′ Reverse</div></td>
-              <td><span class="pill pill-good" style="font-size:9.5px;">${esc(s3.name)}</span></td>
-              <td><code class="mono" style="font-size:10.5px;word-break:break-all;">${esc(p.primers.rev.clamp)}<u>${esc(p.primers.rev.site)}</u>${esc(p.primers.rev.annealSeq)}</code></td>
-              <td class="mono">${p.primers.rev.length} nt<div style="font-size:9.5px;color:var(--muted);">Tm ${p.primers.rev.annealTm}°C · GC ${p.primers.rev.annealGc}%</div></td>
-              <td><button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(p.primers.rev.sequence)}">Copy</button></td>
+              <td><strong>${esc(p.primers.rev.name)}</strong><div style="font-size:11px;color:var(--muted);">3′ Reverse</div></td>
+              <td><span class="pill pill-good" style="font-size:11px;">${esc(s3.name)}</span></td>
+              <td><code class="mono" style="font-size:11.5px;word-break:break-all;">${esc(p.primers.rev.clamp)}<u>${esc(p.primers.rev.site)}</u>${esc(p.primers.rev.annealSeq)}</code></td>
+              <td class="mono">${p.primers.rev.length} nt<div style="font-size:11px;color:var(--muted);">Tm ${p.primers.rev.annealTm}°C · GC ${p.primers.rev.annealGc}%</div></td>
+              <td><button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-copy-text="${esc(p.primers.rev.sequence)}">Copy</button></td>
             </tr>
           </tbody>
         </table>
       </div>
     ` : ''}
-    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:11px;">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;">
       <strong style="color:var(--ink-2);">pCS2+ MCS cuts in CDS:</strong>
-      ${p.mcsStatus.map((e) => `<span class="pill ${e.cutsInCds === 0 ? 'pill-good' : 'pill-bad'}" style="font-size:9.5px;" title="${esc(e.seq)} · ${esc(e.type)}">${esc(e.name)}: ${e.cutsInCds}</span>`).join('')}
+      ${p.mcsStatus.map((e) => `<span class="pill ${e.cutsInCds === 0 ? 'pill-good' : 'pill-bad'}" style="font-size:11px;" title="${esc(e.seq)} · ${esc(e.type)}">${esc(e.name)}: ${e.cutsInCds}</span>`).join('')}
     </div>
-    <div style="font-size:11px;color:var(--muted);">
+    <div style="font-size:12px;color:var(--muted);">
       <strong>SP6 IVT linearization (3′ of SV40 polyA):</strong>
       ${lin ? `<span style="color:var(--emerald);font-weight:700;">${esc(lin.name)}</span> (0 internal cuts in CDS)` : `<span style="color:var(--amber);font-weight:700;">All 3 standard linearizers (NotI/ApaI/KpnI) cut inside CDS — verify alternative!</span>`}
       · Other checks: ${p.linearizers.map((l) => `${esc(l.name)}=${l.cutsInCds}`).join(', ')} · Underlined = RE site, <b>bold</b> = <code>GCCACC</code> Kozak, 5′ clamp = <code>GAGA</code> · Amplicon: <strong>${p.primers ? p.primers.ampliconBp.toLocaleString() : '—'} bp</strong>.
@@ -3641,29 +3641,29 @@ function renderPcs2Inner() {
       const qp = designQpcrPrimers(cdsStr, p.symbol || 'gene');
       const tag = analyzeConstructTagging(cdsStr, state.data?.human?.uniprot?.features || []);
       return `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;">
           ${wob ? `
             <div class="edit-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
                 <strong>CRISPR-Resistant Wobble Rescue</strong>
-                <span class="pill ${wob.proteinIdentical && wob.pamDisrupted ? 'pill-good' : 'pill-warn'}" style="font-size:9.5px;">${wob.pamDisrupted ? 'PAM disrupted ✓' : 'Seed edited'} · aa identical</span>
+                <span class="pill ${wob.proteinIdentical && wob.pamDisrupted ? 'pill-good' : 'pill-warn'}" style="font-size:11px;">${wob.pamDisrupted ? 'PAM disrupted ✓' : 'Seed edited'} · aa identical</span>
               </div>
-              <div style="font-size:10.5px;color:var(--muted);margin-bottom:4px;">Target: <code>${esc(wob.spacer)}</code> (${esc(wob.strand)}) · <strong>${wob.totalSilentEdits}</strong> silent edits (${wob.seedMismatches} seed)</div>
-              <div style="font-size:10px;color:var(--ink-2);margin-bottom:6px;">${wob.changes.map((c) => `<code>${esc(c.oldCodon)}→${esc(c.newCodon)}</code> (${esc(c.aa)}${c.codonNum}, ${esc(c.region)})`).join(' · ')}</div>
-              <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 7px;" data-copy-text="${esc(`>${p.symbol}_wobble_rescue_Cas9_resistant\n${wob.mutatedCds}`)}">Copy Wobble Rescue CDS</button>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">Target: <code>${esc(wob.spacer)}</code> (${esc(wob.strand)}) · <strong>${wob.totalSilentEdits}</strong> silent edits (${wob.seedMismatches} seed)</div>
+              <div style="font-size:11.5px;color:var(--ink-2);margin-bottom:6px;">${wob.changes.map((c) => `<code>${esc(c.oldCodon)}→${esc(c.newCodon)}</code> (${esc(c.aa)}${c.codonNum}, ${esc(c.region)})`).join(' · ')}</div>
+              <button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 7px;" data-copy-text="${esc(`>${p.symbol}_wobble_rescue_Cas9_resistant\n${wob.mutatedCds}`)}">Copy Wobble Rescue CDS</button>
             </div>
           ` : ''}
           ${qp ? `
             <div class="edit-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
                 <strong>RT-qPCR Validation Pair (${qp.ampliconBp} bp)</strong>
-                <span class="pill pill-info" style="font-size:9.5px;">Tm ${qp.fwdTm}/${qp.revTm}°C</span>
+                <span class="pill pill-info" style="font-size:11px;">Tm ${qp.fwdTm}/${qp.revTm}°C</span>
               </div>
-              <div style="font-size:10.5px;margin-bottom:2px;">Fwd: <code class="mono">${esc(qp.fwd)}</code> <span style="color:var(--muted);">(${qp.fwdGc}% GC)</span></div>
-              <div style="font-size:10.5px;margin-bottom:6px;">Rev: <code class="mono">${esc(qp.rev)}</code> <span style="color:var(--muted);">(${qp.revGc}% GC)</span></div>
+              <div style="font-size:11.5px;margin-bottom:2px;">Fwd: <code class="mono">${esc(qp.fwd)}</code> <span style="color:var(--muted);">(${qp.fwdGc}% GC)</span></div>
+              <div style="font-size:11.5px;margin-bottom:6px;">Rev: <code class="mono">${esc(qp.rev)}</code> <span style="color:var(--muted);">(${qp.revGc}% GC)</span></div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(qp.fwd)}">Copy Fwd</button>
-                <button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-copy-text="${esc(qp.rev)}">Copy Rev</button>
+                <button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-copy-text="${esc(qp.fwd)}">Copy Fwd</button>
+                <button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-copy-text="${esc(qp.rev)}">Copy Rev</button>
               </div>
             </div>
           ` : ''}
@@ -3671,11 +3671,11 @@ function renderPcs2Inner() {
             <div class="edit-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
                 <strong>Tagging &amp; Construct Safety</strong>
-                <span class="pill pill-neutral" style="font-size:9.5px;">${tag.mwKda} kDa · pI ${tag.estPi}</span>
+                <span class="pill pill-neutral" style="font-size:11px;">${tag.mwKda} kDa · pI ${tag.estPi}</span>
               </div>
-              <div style="font-size:10.5px;margin-bottom:3px;"><strong>${esc(tag.recommendation)}</strong></div>
-              <div style="font-size:10px;color:var(--muted);">Signal peptide: <strong>${tag.hasSignalPeptide ? 'YES' : 'No'}</strong> (N-term KD ${tag.maxNtermKd}) · TM helices: <strong>${tag.tmCount}</strong>${tag.cTermMotif ? ` · C-term: <strong>${esc(tag.cTermMotif)}</strong>` : ''}</div>
-              ${tag.avoid ? `<div style="font-size:10px;color:var(--amber);margin-top:3px;">⚠ ${esc(tag.avoid)}</div>` : ''}
+              <div style="font-size:11.5px;margin-bottom:3px;"><strong>${esc(tag.recommendation)}</strong></div>
+              <div style="font-size:11.5px;color:var(--muted);">Signal peptide: <strong>${tag.hasSignalPeptide ? 'YES' : 'No'}</strong> (N-term KD ${tag.maxNtermKd}) · TM helices: <strong>${tag.tmCount}</strong>${tag.cTermMotif ? ` · C-term: <strong>${esc(tag.cTermMotif)}</strong>` : ''}</div>
+              ${tag.avoid ? `<div style="font-size:11.5px;color:var(--amber);margin-top:3px;">⚠ ${esc(tag.avoid)}</div>` : ''}
             </div>
           ` : ''}
         </div>
@@ -3728,7 +3728,7 @@ function renderClinvarConservationPanel() {
 
   const bar = (pct, color) => pct == null
     ? `<span style="color:var(--muted);">—</span>`
-    : `<div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden;"><div style="width:${Math.min(100, pct)}%;height:100%;background:${color};"></div></div><strong class="mono" style="font-size:11.5px;min-width:42px;text-align:right;">${pct.toFixed(1)}%</strong></div>`;
+    : `<div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden;"><div style="width:${Math.min(100, pct)}%;height:100%;background:${color};"></div></div><strong class="mono" style="font-size:12.5px;min-width:42px;text-align:right;">${pct.toFixed(1)}%</strong></div>`;
   return `
     <section class="panel">
       <div class="panel-head">
@@ -3737,41 +3737,41 @@ function renderClinvarConservationPanel() {
           <span class="panel-sub">MANE v1.5 ↔ GRCm39 ↔ GRCz12tu (3.63M variants) · ClinGen HI/TS · ZIRC / JAX / Addgene / DECIPHER</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          ${cg ? `<span class="pill ${cg.hi === '3' ? 'pill-bad' : cg.hi === '2' ? 'pill-warn' : cg.hi === '30' ? 'pill-info' : 'pill-neutral'}" style="font-size:10px;" title="${esc(cg.hiDesc || '')}">ClinGen HI:${esc(cg.hi)} / TS:${esc(cg.ts)}</span>` : ''}
+          ${cg ? `<span class="pill ${cg.hi === '3' ? 'pill-bad' : cg.hi === '2' ? 'pill-warn' : cg.hi === '30' ? 'pill-info' : 'pill-neutral'}" style="font-size:11.5px;" title="${esc(cg.hiDesc || '')}">ClinGen HI:${esc(cg.hi)} / TS:${esc(cg.ts)}</span>` : ''}
           ${plp.total ? `<span class="pill ${plp.zfPct >= 75 ? 'pill-good' : plp.zfPct >= 50 ? 'pill-info' : 'pill-warn'}">${plp.zfExact}/${plp.total} P/LP in ZF (${plp.zfPct}%)</span>` : ''}
         </div>
       </div>
       <div class="panel-body">
         ${cc ? `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;font-size:12px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;font-size:13px;">
             <div class="edit-card">
               <div style="font-weight:700;margin-bottom:4px;">P/LP Missense <span style="color:var(--muted);font-weight:400;">(n=${plp.total || 0})</span></div>
-              <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px;">Mouse exact (${plp.mmExact || 0}/${plp.total || 0} · global 97.4%)</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:2px;">Mouse exact (${plp.mmExact || 0}/${plp.total || 0} · global 97.4%)</div>
               ${bar(plp.mmPct, 'var(--accent)')}
-              <div style="font-size:10.5px;color:var(--muted);margin:6px 0 2px;">Zebrafish exact (${plp.zfExact || 0}/${plp.total || 0} · global 86.8%)</div>
+              <div style="font-size:11.5px;color:var(--muted);margin:6px 0 2px;">Zebrafish exact (${plp.zfExact || 0}/${plp.total || 0} · global 86.8%)</div>
               ${bar(plp.zfPct, 'var(--emerald)')}
-              <div style="font-size:10.5px;color:var(--muted);margin:6px 0 2px;">Both exact (${plp.bothExact || 0}/${plp.total || 0} · global 85.7%)</div>
+              <div style="font-size:11.5px;color:var(--muted);margin:6px 0 2px;">Both exact (${plp.bothExact || 0}/${plp.total || 0} · global 85.7%)</div>
               ${bar(plp.bothPct, '#0ea5e9')}
             </div>
             <div class="edit-card">
               <div style="font-weight:700;margin-bottom:4px;">VUS Missense <span style="color:var(--muted);font-weight:400;">(n=${vus.total || 0})</span></div>
-              <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px;">Zebrafish exact (${vus.zfExact || 0}/${vus.total || 0} · global 49.3%)</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:2px;">Zebrafish exact (${vus.zfExact || 0}/${vus.total || 0} · global 49.3%)</div>
               ${bar(vus.zfPct, 'var(--amber)')}
               <div style="font-weight:700;margin:10px 0 4px;">B/LB Missense <span style="color:var(--muted);font-weight:400;">(n=${blb.total || 0})</span></div>
-              <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px;">Zebrafish exact (${blb.zfExact || 0}/${blb.total || 0} · global 27.7–36.1%)</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:2px;">Zebrafish exact (${blb.zfExact || 0}/${blb.total || 0} · global 27.7–36.1%)</div>
               ${bar(blb.zfPct, 'var(--subtle, #94a3b8)')}
             </div>
             <div class="edit-card">
               <div style="font-weight:700;margin-bottom:4px;">P/LP Nonsense <span style="color:var(--muted);font-weight:400;">(n=${non.total || 0})</span></div>
-              <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px;">Zebrafish exact (${non.zfExact || 0}/${non.total || 0} · global 58–61%)</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:2px;">Zebrafish exact (${non.zfExact || 0}/${non.total || 0} · global 58–61%)</div>
               ${bar(non.zfPct, 'var(--accent)')}
-              <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.45;">
+              <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45;">
                 Across <strong>2.57M</strong> ClinVar missense variants, zebrafish conserves <strong>86.8–88.3%</strong> of P/LP vs. <strong>27.7–36.1%</strong> of B/LB (<strong>&gt;50 pt</strong> gap).
               </div>
             </div>
           </div>
         ` : ''}
-        <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div style="flex:1;min-width:260px;">
             <strong>Vertebrate Modelability Atlas (3,629,364 ClinVar coding variants · 18,644 genes):</strong>
             Of <strong>2,166,173</strong> missense VUS, <strong>80.3%</strong> are exact in mouse (<strong>79.7%</strong> [1,726,935] with GRCm39 NGG/CCN PAM ±20 nt) and <strong>49.3%</strong> in zebrafish (<strong>48.8%</strong> [1,056,142] with GRCz12tu PAM ±20 nt; <strong>31.0%</strong> [670,733] also in a clean 1:1:1 ortholog). Among <strong>57,946</strong> P/LP missense variants, <strong>96.9%</strong> in mouse and <strong>86.0%</strong> in zebrafish are conserved + PAM-reachable.
@@ -3779,7 +3779,7 @@ function renderClinvarConservationPanel() {
           <a class="btn btn-sm btn-primary" href="/api/modelability-atlas/download" download>Download Atlas (CSV.gz)</a>
         </div>
         <div id="mavedb-slot" style="margin-top:8px;padding:8px 11px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">${renderMaveDBInner()}</div>
-        <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">
+        <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;">
           <strong style="color:var(--ink-2);">Stocks &amp; Clinical Portals:</strong>
           <a class="btn btn-sm" href="https://zebrafish.org/search/search.php?q=${encodeURIComponent(zSym)}" target="_blank" rel="noopener">ZIRC Fish Lines ↗</a>
           <a class="btn btn-sm" href="https://www.jax.org/strain/search?q=${encodeURIComponent(mSym)}" target="_blank" rel="noopener">JAX Mice ↗</a>
@@ -3810,30 +3810,30 @@ function renderFunctionalAnalysisPanel() {
           <h2 class="panel-title">Functional Analysis &amp; Experiment Execution (${esc(d.selectedZebrafish?.symbol || d.human.symbol)})</h2>
           <span class="panel-sub">LoF vs. GoF/DN mechanism · ohnolog co-expression · developmental assay timeline · copy-number-normalized injection &amp; power matrix</span>
         </div>
-        <span class="pill ${mech.lofPct >= 62 ? 'pill-info' : mech.gofPct >= 62 ? 'pill-warn' : 'pill-neutral'}" style="font-size:10px;">${esc(mech.call)}</span>
+        <span class="pill ${mech.lofPct >= 62 ? 'pill-info' : mech.gofPct >= 62 ? 'pill-warn' : 'pill-neutral'}" style="font-size:11.5px;">${esc(mech.call)}</span>
       </div>
       <div class="panel-body">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:10px;font-size:11.5px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:10px;font-size:12.5px;">
           <div class="edit-card">
             <div style="font-weight:700;margin-bottom:5px;">Mechanism Estimate (In-App Computed)</div>
             <div style="display:flex;height:10px;border-radius:99px;overflow:hidden;border:1px solid var(--border);margin-bottom:4px;">
               <div style="width:${mech.lofPct}%;background:var(--accent);" title="LoF ${mech.lofPct}%"></div>
               <div style="width:${mech.gofPct}%;background:var(--amber);" title="GoF/DN ${mech.gofPct}%"></div>
             </div>
-            <div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:5px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px;">
               <span><strong>LoF: ${mech.lofPct}%</strong></span>
               <span><strong>GoF / DN: ${mech.gofPct}%</strong></span>
             </div>
-            <div style="font-size:10.5px;color:var(--muted);margin-bottom:5px;">${mech.reasons.map((r) => `• ${esc(r)}`).join('<br/>')}</div>
-            <div style="font-size:10.5px;padding:5px 7px;background:var(--surface-2,rgba(148,163,184,0.08));border-radius:var(--r-sm);"><strong>Recommended:</strong> ${esc(mech.experiment)}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:5px;">${mech.reasons.map((r) => `• ${esc(r)}`).join('<br/>')}</div>
+            <div style="font-size:11.5px;padding:5px 7px;background:var(--surface-2,rgba(148,163,184,0.08));border-radius:var(--r-sm);"><strong>Recommended:</strong> ${esc(mech.experiment)}</div>
           </div>
 
           <div class="edit-card">
             <div style="font-weight:700;margin-bottom:5px;">Developmental Assay Timeline (Daniocell-Guided)</div>
-            <div style="display:flex;flex-direction:column;gap:5px;font-size:10.5px;">
+            <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;">
               ${timeline.map((t) => `
                 <div style="display:flex;gap:6px;align-items:flex-start;">
-                  <span class="pill ${t.action.startsWith('PRIORITY') ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;white-space:nowrap;">${esc(t.window)}</span>
+                  <span class="pill ${t.action.startsWith('PRIORITY') ? 'pill-good' : 'pill-neutral'}" style="font-size:11px;white-space:nowrap;">${esc(t.window)}</span>
                   <span style="color:var(--ink-2);line-height:1.35;">${esc(t.action)}</span>
                 </div>
               `).join('')}
@@ -3842,23 +3842,23 @@ function renderFunctionalAnalysisPanel() {
         </div>
 
         ${ohno ? `
-          <div class="edit-card" style="margin-bottom:10px;font-size:11.5px;">
+          <div class="edit-card" style="margin-bottom:10px;font-size:12.5px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
               <strong>Ohnolog Co-Expression Partition (${esc(ohno.aSym)} vs ${esc(ohno.bSym)})</strong>
-              <span class="pill pill-info" style="font-size:9.5px;">${ohno.overlapPct}% overlap</span>
+              <span class="pill pill-info" style="font-size:11px;">${ohno.overlapPct}% overlap</span>
             </div>
-            <div style="font-size:10.5px;color:var(--ink-2);margin-bottom:4px;">
+            <div style="font-size:11.5px;color:var(--ink-2);margin-bottom:4px;">
               <strong>Co-expressed (double KO):</strong> ${esc(ohno.shared.join(', ') || 'none in top clusters')} ·
               <strong>${esc(ohno.aSym)} only:</strong> ${esc(ohno.aOnly.join(', ') || 'none')} ·
               <strong>${esc(ohno.bSym)} only:</strong> ${esc(ohno.bOnly.join(', ') || 'none')}
             </div>
-            <div style="font-size:10.5px;color:var(--muted);"><strong>Strategy:</strong> ${esc(ohno.strategy)}</div>
+            <div style="font-size:11.5px;color:var(--muted);"><strong>Strategy:</strong> ${esc(ohno.strategy)}</div>
           </div>
         ` : ''}
 
         <div class="table-wrap">
-          <div id="inj-cds-label" style="font-size:11.5px;font-weight:700;margin-bottom:4px;">F0 + Rescue Injection Matrix &amp; Power Calculator <span style="font-weight:400;color:var(--muted);">(${state.pcs2?.cdsLengthBp ? `zebrafish pCS2+ CDS ${esc(state.pcs2.txId || '')}` : `human canonical est. (${esc(d.human.symbol)})`}, ${inj.cdsLengthBp.toLocaleString()} bp · normalized dose ${inj.mrnaPg} pg/embryo · 80% power, α=0.05, n=${inj.nPerArm} + 25% buffer = <strong>${inj.bufferedN} embryos/arm</strong>)</span></div>
-          <table class="data-table" style="font-size:11px;">
+          <div id="inj-cds-label" style="font-size:12.5px;font-weight:700;margin-bottom:4px;">F0 + Rescue Injection Matrix &amp; Power Calculator <span style="font-weight:400;color:var(--muted);">(${state.pcs2?.cdsLengthBp ? `zebrafish pCS2+ CDS ${esc(state.pcs2.txId || '')}` : `human canonical est. (${esc(d.human.symbol)})`}, ${inj.cdsLengthBp.toLocaleString()} bp · normalized dose ${inj.mrnaPg} pg/embryo · 80% power, α=0.05, n=${inj.nPerArm} + 25% buffer = <strong>${inj.bufferedN} embryos/arm</strong>)</span></div>
+          <table class="data-table" style="font-size:12px;">
             <thead><tr><th>Arm</th><th>Reagent</th><th>Dose / Embryo</th><th>n (buffered)</th><th>Purpose</th></tr></thead>
             <tbody>
               ${inj.arms.map((a) => `
@@ -3873,7 +3873,7 @@ function renderFunctionalAnalysisPanel() {
             </tbody>
           </table>
         </div>
-        <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">
+        <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;">
           <strong style="color:var(--ink-2);">Manuscript Figure Pack (Vector SVG):</strong>
           <button type="button" class="btn btn-sm btn-primary" data-download-fig="A">Fig A: Domains &amp; Conservation (.svg)</button>
           <button type="button" class="btn btn-sm" data-download-fig="B" ${state.pcs2 ? '' : 'disabled title="Waiting for zebrafish pCS2+ CDS"'}>Fig B: pCS2+ Construct (.svg)</button>
@@ -3906,8 +3906,8 @@ function renderStrategyWorkbenchPanel() {
           <span class="panel-sub">Inheritance-to-model mapping · NMD genetic compensation · embryonic essentiality · MO vs. F0 vs. stable · transgenic lines</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <label for="moi-override-select" style="font-size:11px;color:var(--muted);font-weight:600;">MOI:</label>
-          <select id="moi-override-select" class="input" style="padding:3px 8px;font-size:11.5px;width:auto;">
+          <label for="moi-override-select" style="font-size:12px;color:var(--muted);font-weight:600;">MOI:</label>
+          <select id="moi-override-select" class="input" style="padding:3px 8px;font-size:12.5px;width:auto;">
             <option value="" ${!state.moiOverride ? 'selected' : ''}>Auto (${esc(moi.detected)})</option>
             <option value="AD" ${state.moiOverride === 'AD' ? 'selected' : ''}>AD (Dominant)</option>
             <option value="AR" ${state.moiOverride === 'AR' ? 'selected' : ''}>AR (Recessive)</option>
@@ -3921,39 +3921,39 @@ function renderStrategyWorkbenchPanel() {
           <div class="edit-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
               <span class="insilico-lbl">MOI → Model Strategy</span>
-              <span class="pill pill-info" style="font-size:9.5px;">${esc(moi.label)}</span>
+              <span class="pill pill-info" style="font-size:11px;">${esc(moi.label)}</span>
             </div>
-            <div style="font-size:11.5px;margin-top:5px;"><strong>Zebrafish:</strong> ${esc(moi.fish)}</div>
-            <div style="font-size:11.5px;margin-top:3px;"><strong>Mouse:</strong> ${esc(moi.mouse)}</div>
-            <div style="font-size:10.5px;color:var(--muted);margin-top:4px;">${esc(moi.rationale)}</div>
+            <div style="font-size:12.5px;margin-top:5px;"><strong>Zebrafish:</strong> ${esc(moi.fish)}</div>
+            <div style="font-size:12.5px;margin-top:3px;"><strong>Mouse:</strong> ${esc(moi.mouse)}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${esc(moi.rationale)}</div>
           </div>
           <div class="edit-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
               <span class="insilico-lbl">Genetic Compensation (NMD)</span>
-              <span class="pill ${toneCls(comp.level)}" style="font-size:9.5px;">${esc(comp.label)}</span>
+              <span class="pill ${toneCls(comp.level)}" style="font-size:11px;">${esc(comp.label)}</span>
             </div>
-            <div style="font-size:11.5px;margin-top:5px;">${esc(comp.reason)}</div>
-            <div style="font-size:10.5px;color:var(--muted);margin-top:4px;"><strong>Action:</strong> ${esc(comp.mitigation)}</div>
+            <div style="font-size:12.5px;margin-top:5px;">${esc(comp.reason)}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:4px;"><strong>Action:</strong> ${esc(comp.mitigation)}</div>
           </div>
           <div class="edit-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
               <span class="insilico-lbl">Embryonic Essentiality Risk</span>
-              <span class="pill ${toneCls(ess.level)}" style="font-size:9.5px;">${esc(ess.label)}</span>
+              <span class="pill ${toneCls(ess.level)}" style="font-size:11px;">${esc(ess.label)}</span>
             </div>
-            <div style="font-size:11.5px;margin-top:5px;">${esc(ess.signals.join(' · ') || 'No lethality flags detected')}</div>
-            <div style="font-size:10.5px;color:var(--muted);margin-top:4px;"><strong>Plan:</strong> ${esc(ess.recommendation)}</div>
+            <div style="font-size:12.5px;margin-top:5px;">${esc(ess.signals.join(' · ') || 'No lethality flags detected')}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:4px;"><strong>Plan:</strong> ${esc(ess.recommendation)}</div>
           </div>
         </div>
 
         <div class="table-wrap" style="margin-bottom:12px;">
-          <table class="data-table" style="font-size:11.5px;">
+          <table class="data-table" style="font-size:12.5px;">
             <thead><tr><th>Approach</th><th>Timeline</th><th>Fit</th><th>Best For</th><th>Key Caveat / Control</th></tr></thead>
             <tbody>
               ${matrix.map((r) => `
                 <tr>
                   <td style="font-weight:600;white-space:nowrap;">${esc(r.method)}</td>
                   <td class="mono" style="white-space:nowrap;">${esc(r.timeline)}</td>
-                  <td><span class="pill pill-${r.tone}" style="font-size:9.5px;">${esc(r.verdict)}</span></td>
+                  <td><span class="pill pill-${r.tone}" style="font-size:11px;">${esc(r.verdict)}</span></td>
                   <td>${esc(r.bestFor)}</td>
                   <td style="color:var(--muted);">${esc(r.caveat)}</td>
                 </tr>
@@ -3990,7 +3990,7 @@ function renderDevTimingSliderPanel() {
       </div>
       <div class="panel-body">
         <input id="dev-stage-slider" type="range" min="0" max="100" step="1" value="${state.devStagePct}" style="width:100%;accent-color:var(--accent);cursor:pointer;" aria-label="Developmental timing slider" />
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px;">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:2px;">
           ${DEV_STAGE_ANCHORS.map((a) => `<span>${esc(a.zf.split(' ')[0])}</span>`).join('')}
         </div>
         <div id="dev-stage-readout" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px;">
@@ -3998,7 +3998,7 @@ function renderDevTimingSliderPanel() {
           <div class="edit-card"><div class="insilico-lbl" style="color:var(--accent);">Zebrafish Equivalent</div><div style="font-size:13px;font-weight:700;margin-top:3px;">${esc(cur.zf)}</div></div>
           <div class="edit-card"><div class="insilico-lbl" style="color:var(--amber);">Mouse Equivalent</div><div style="font-size:13px;font-weight:700;margin-top:3px;">${esc(cur.mouse)}</div></div>
         </div>
-        <div id="dev-stage-note" style="font-size:11.5px;color:var(--muted);margin-top:8px;">${esc(cur.note)}</div>
+        <div id="dev-stage-note" style="font-size:12.5px;color:var(--muted);margin-top:8px;">${esc(cur.note)}</div>
       </div>
     </section>
   `;
@@ -4030,44 +4030,44 @@ function renderWave1Panel() {
           <h2 class="panel-title">Assay Mapping, Screenability &amp; Strategy Routing</h2>
           <span class="panel-sub">HPO → concrete zebrafish assays · 96-well screenability · Humanize vs. knock-in · Maternal-zygotic${hasOhnolog ? ' · Dual-ohnolog single-guide' : ''}</span>
         </div>
-        <span class="pill ${screen.score >= 75 ? 'pill-good' : screen.score >= 50 ? 'pill-info' : 'pill-neutral'}" style="font-size:10.5px;">Screenability: ${screen.score}/100 (${esc(screen.tier)})</span>
+        <span class="pill ${screen.score >= 75 ? 'pill-good' : screen.score >= 50 ? 'pill-info' : 'pill-neutral'}" style="font-size:11.5px;">Screenability: ${screen.score}/100 (${esc(screen.tier)})</span>
       </div>
       <div class="panel-body">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px;">
           <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-              <strong style="font-size:12px;">Humanize vs. Knock-In</strong>
-              <span class="pill pill-${esc(hvki.tone)}" style="font-size:9.5px;">${esc(hvki.strategy)}</span>
+              <strong style="font-size:13px;">Humanize vs. Knock-In</strong>
+              <span class="pill pill-${esc(hvki.tone)}" style="font-size:11px;">${esc(hvki.strategy)}</span>
             </div>
-            <div style="font-size:11px;color:var(--ink-2);">${esc(hvki.reason)}</div>
+            <div style="font-size:12px;color:var(--ink-2);">${esc(hvki.reason)}</div>
           </div>
           <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-              <strong style="font-size:12px;">Maternal–Zygotic (MZ) Check</strong>
-              <span class="pill pill-${esc(mz.tone)}" style="font-size:9.5px;">${esc(mz.maternalRisk)}</span>
+              <strong style="font-size:13px;">Maternal–Zygotic (MZ) Check</strong>
+              <span class="pill pill-${esc(mz.tone)}" style="font-size:11px;">${esc(mz.maternalRisk)}</span>
             </div>
-            <div style="font-size:11px;color:var(--ink-2);">${esc(mz.recommendation)}</div>
+            <div style="font-size:12px;color:var(--ink-2);">${esc(mz.recommendation)}</div>
           </div>
           <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-              <strong style="font-size:12px;">Drug-Screen Readiness</strong>
-              <span class="pill ${screen.score >= 75 ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${screen.score}/100</span>
+              <strong style="font-size:13px;">Drug-Screen Readiness</strong>
+              <span class="pill ${screen.score >= 75 ? 'pill-good' : 'pill-neutral'}" style="font-size:11px;">${screen.score}/100</span>
             </div>
-            <div style="font-size:11px;color:var(--ink-2);">${esc(screen.rationale)}</div>
+            <div style="font-size:12px;color:var(--ink-2);">${esc(screen.rationale)}</div>
           </div>
         </div>
 
         ${hasOhnolog ? `
           <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);margin-bottom:10px;">
-            <strong style="font-size:12px;display:block;margin-bottom:5px;">Single-Guide Dual-Ohnolog Targeting (${esc(zfs[0]?.symbol)} + ${esc(zfs[1]?.symbol)})</strong>
+            <strong style="font-size:13px;display:block;margin-bottom:5px;">Single-Guide Dual-Ohnolog Targeting (${esc(zfs[0]?.symbol)} + ${esc(zfs[1]?.symbol)})</strong>
             <div id="dual-ohnolog-slot">${renderDualOhnologInner()}</div>
           </div>` : ''}
 
         <div>
-          <strong style="font-size:12px;display:block;margin-bottom:6px;">HPO → Concrete Zebrafish Assays (${assays.length} mapped)</strong>
+          <strong style="font-size:13px;display:block;margin-bottom:6px;">HPO → Concrete Zebrafish Assays (${assays.length} mapped)</strong>
           ${assays.length ? `
             <div class="table-wrap">
-              <table class="data-table" style="font-size:11.5px;">
+              <table class="data-table" style="font-size:12.5px;">
                 <thead><tr><th>Domain</th><th>Assay</th><th>Stage</th><th>Primary Readout</th><th>Throughput</th><th>Protocol Ref</th></tr></thead>
                 <tbody>
                   ${assays.map((a) => `
@@ -4075,21 +4075,21 @@ function renderWave1Panel() {
                       <td><strong>${esc(a.domain)}</strong></td>
                       <td>${esc(a.assay)}</td>
                       <td class="mono" style="white-space:nowrap;">${esc(a.stage)}</td>
-                      <td style="font-size:11px;">${esc(a.readout)}</td>
-                      <td><span class="pill ${a.plateReadable ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${esc(a.throughput)}</span></td>
-                      <td style="font-size:10.5px;color:var(--muted);">${esc(a.protocol)}</td>
+                      <td style="font-size:12px;">${esc(a.readout)}</td>
+                      <td><span class="pill ${a.plateReadable ? 'pill-good' : 'pill-neutral'}" style="font-size:11px;">${esc(a.throughput)}</span></td>
+                      <td style="font-size:11.5px;color:var(--muted);">${esc(a.protocol)}</td>
                     </tr>
                   `).join('')}
                 </tbody>
               </table>
             </div>
-          ` : `<div style="font-size:11.5px;color:var(--muted);">No curated assay matched yet — enter patient phenotypes above (e.g. <code>seizure</code>, <code>hearing</code>, <code>cardiomyopathy</code>, <code>retinal</code>, <code>ataxia</code>, <code>craniofacial</code>) to map directly to named zebrafish assays.</div>`}
+          ` : `<div style="font-size:12.5px;color:var(--muted);">No curated assay matched yet — enter patient phenotypes above (e.g. <code>seizure</code>, <code>hearing</code>, <code>cardiomyopathy</code>, <code>retinal</code>, <code>ataxia</code>, <code>craniofacial</code>) to map directly to named zebrafish assays.</div>`}
         </div>
 
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong style="font-size:12px;">Zero-Key AI Design Prompt (BUDDY-style):</strong>
-            <label style="font-size:11px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <strong style="font-size:13px;">Zero-Key AI Design Prompt (BUDDY-style):</strong>
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
               <input type="checkbox" id="chk-ai-classroom-safe" ${state.aiClassroomSafe ? 'checked' : ''} />
               Classroom / Lab-Safe assays only
             </label>
@@ -4099,28 +4099,28 @@ function renderWave1Panel() {
 
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <strong style="font-size:12px;">Multi-Variant Comparison Matrix (Compound-Het / VUS Panel)</strong>
-            <input type="text" id="multi-var-input" class="input input-mono" style="flex:1;min-width:220px;padding:4px 8px;font-size:11.5px;" placeholder="e.g. p.R175H, p.R248Q, p.R273H" value="${esc(state.multiVarRaw)}" />
+            <strong style="font-size:13px;">Multi-Variant Comparison Matrix (Compound-Het / VUS Panel)</strong>
+            <input type="text" id="multi-var-input" class="input input-mono" style="flex:1;min-width:220px;padding:4px 8px;font-size:12.5px;" placeholder="e.g. p.R175H, p.R248Q, p.R273H" value="${esc(state.multiVarRaw)}" />
             <button type="button" class="btn btn-sm" id="btn-multi-var-run">Compare</button>
           </div>
           ${(() => {
-            if (!state.multiVarRaw.trim()) return `<div style="font-size:10.5px;color:var(--muted);">Enter 2–8 variants in <strong>${esc(d.human?.symbol || '')}</strong> separated by commas to compare conservation (ZF/MM), domain, and ClinVar side-by-side.</div>`;
+            if (!state.multiVarRaw.trim()) return `<div style="font-size:11.5px;color:var(--muted);">Enter 2–8 variants in <strong>${esc(d.human?.symbol || '')}</strong> separated by commas to compare conservation (ZF/MM), domain, and ClinVar side-by-side.</div>`;
             const rows = buildMultiVariantMatrix(state.multiVarRaw, d);
             const vTone = (v) => v === 'conserved' ? 'pill-good' : v === 'similar' ? 'pill-info' : v === 'divergent' ? 'pill-warn' : 'pill-neutral';
-            return `<div class="table-wrap"><table class="data-table" style="font-size:11px;">
+            return `<div class="table-wrap"><table class="data-table" style="font-size:12px;">
               <thead><tr><th>Variant</th><th>Domain</th><th>Zebrafish</th><th>ZF Motif</th><th>Mouse</th><th>MM Motif</th><th>ClinVar</th><th></th></tr></thead>
               <tbody>
                 ${rows.map((r) => !r.valid
                   ? `<tr><td class="mono">${esc(r.raw)}</td><td colspan="7" style="color:var(--muted);">Could not parse protein variant</td></tr>`
                   : `<tr>
                       <td class="mono"><strong>${esc(r.label)}</strong></td>
-                      <td style="font-size:10.5px;">${esc(r.domain)}</td>
-                      <td><span class="pill ${vTone(r.zfVerdict)}" style="font-size:9.5px;">${esc(r.zfAa)}${r.zfPos || ''} · ${esc(r.zfVerdict)}</span></td>
+                      <td style="font-size:11.5px;">${esc(r.domain)}</td>
+                      <td><span class="pill ${vTone(r.zfVerdict)}" style="font-size:11px;">${esc(r.zfAa)}${r.zfPos || ''} · ${esc(r.zfVerdict)}</span></td>
                       <td class="mono">${r.zfFlank != null ? `${r.zfFlank}%` : '—'}</td>
-                      <td><span class="pill ${vTone(r.mmVerdict)}" style="font-size:9.5px;">${esc(r.mmAa)}${r.mmPos || ''} · ${esc(r.mmVerdict)}</span></td>
+                      <td><span class="pill ${vTone(r.mmVerdict)}" style="font-size:11px;">${esc(r.mmAa)}${r.mmPos || ''} · ${esc(r.mmVerdict)}</span></td>
                       <td class="mono">${r.mmFlank != null ? `${r.mmFlank}%` : '—'}</td>
-                      <td style="font-size:10.5px;">${esc(r.clinvarSig)}</td>
-                      <td><button type="button" class="btn btn-sm" style="font-size:9.5px;padding:1px 6px;" data-set-variant="${esc(r.label)}">Inspect →</button></td>
+                      <td style="font-size:11.5px;">${esc(r.clinvarSig)}</td>
+                      <td><button type="button" class="btn btn-sm" style="font-size:11px;padding:1px 6px;" data-set-variant="${esc(r.label)}">Inspect →</button></td>
                     </tr>`
                 ).join('')}
               </tbody>
@@ -4150,7 +4150,7 @@ function renderGapFillInsightsPanel() {
 
   const w = state.suitabilityWeights || DEFAULT_SUITABILITY_WEIGHTS;
   const sliderRow = (key, label) => `
-    <label style="display:flex;align-items:center;gap:8px;font-size:11px;">
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
       <span style="width:105px;font-weight:600;">${label}</span>
       <input type="range" min="0" max="60" step="5" value="${Number(w[key] ?? DEFAULT_SUITABILITY_WEIGHTS[key])}" data-suit-weight="${key}" style="flex:1;" />
       <span class="mono" style="width:32px;text-align:right;">${suit.weights?.[key] ?? 0}%</span>
@@ -4168,12 +4168,12 @@ function renderGapFillInsightsPanel() {
         <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
             <strong style="font-size:12.5px;">Should you use fish or mouse at all?</strong>
-            <span class="pill ${fb.bothWeak ? 'pill-warn' : 'pill-info'}" style="font-size:9.5px;">${fb.bothWeak ? 'Consider fallback' : 'Vertebrates viable'}</span>
+            <span class="pill ${fb.bothWeak ? 'pill-warn' : 'pill-info'}" style="font-size:11px;">${fb.bothWeak ? 'Consider fallback' : 'Vertebrates viable'}</span>
           </div>
           ${fb.suggestions.map((s) => `
-            <div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--surface-2);font-size:11.5px;">
-              <strong>${esc(s.model)}</strong> <span class="pill pill-neutral" style="font-size:9px;">${esc(s.priority)}</span>
-              <div style="color:var(--muted);font-size:10.5px;margin-top:2px;">${esc(s.reason)}</div>
+            <div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--surface-2);font-size:12.5px;">
+              <strong>${esc(s.model)}</strong> <span class="pill pill-neutral" style="font-size:11px;">${esc(s.priority)}</span>
+              <div style="color:var(--muted);font-size:11.5px;margin-top:2px;">${esc(s.reason)}</div>
             </div>
           `).join('')}
         </div>
@@ -4181,34 +4181,34 @@ function renderGapFillInsightsPanel() {
         <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
             <strong style="font-size:12.5px;">Already Made? (Curated Alleles)</strong>
-            <span class="pill ${((z?.alleles?.total || 0) + (m?.alleles?.total || 0)) > 0 ? 'pill-good' : 'pill-neutral'}" style="font-size:9.5px;">${fmtNum(z?.alleles?.total || 0)} ZFIN · ${fmtNum(m?.alleles?.total || 0)} MGI</span>
+            <span class="pill ${((z?.alleles?.total || 0) + (m?.alleles?.total || 0)) > 0 ? 'pill-good' : 'pill-neutral'}" style="font-size:11px;">${fmtNum(z?.alleles?.total || 0)} ZFIN · ${fmtNum(m?.alleles?.total || 0)} MGI</span>
           </div>
           ${(() => {
             const zTop = (z?.alleles?.items || []).slice(0, 4);
             const mTop = (m?.alleles?.items || []).slice(0, 4);
             if (!zTop.length && !mTop.length) {
-              return `<div style="font-size:11.5px;color:var(--muted);">No curated alleles returned yet from ZFIN or MGI for <em>${esc(z?.symbol || '')}</em> / <em>${esc(m?.symbol || '')}</em>.</div>`;
+              return `<div style="font-size:12.5px;color:var(--muted);">No curated alleles returned yet from ZFIN or MGI for <em>${esc(z?.symbol || '')}</em> / <em>${esc(m?.symbol || '')}</em>.</div>`;
             }
             const renderList = (label, list, total, sp) => list.length ? `
               <div style="margin-top:6px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:3px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:3px;">
                   <strong>${label} (${fmtNum(total)} curated)</strong>
-                  <button type="button" class="btn btn-sm" style="padding:0 5px;font-size:9.5px;" data-jump-tab="${sp === 'mouse' ? 'mouse' : 'models'}">View all →</button>
+                  <button type="button" class="btn btn-sm" style="padding:0 5px;font-size:11px;" data-jump-tab="${sp === 'mouse' ? 'mouse' : 'models'}">View all →</button>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px;">
-                  ${list.map((a) => `<span class="pill pill-info" style="font-size:10px;" title="${esc(a.category || a.type || 'Curated allele')}">${sanitizeZfinHtml(a.symbol || a.name)}</span>`).join('')}
+                  ${list.map((a) => `<span class="pill pill-info" style="font-size:11.5px;" title="${esc(a.category || a.type || 'Curated allele')}">${sanitizeZfinHtml(a.symbol || a.name)}</span>`).join('')}
                 </div>
               </div>` : '';
             return renderList('Zebrafish / ZFIN', zTop, z?.alleles?.total || zTop.length, 'zebrafish') +
                    renderList('Mouse / MGI', mTop, m?.alleles?.total || mTop.length, 'mouse') +
-                   `<div style="font-size:10px;color:var(--muted);margin-top:6px;">Allele symbols sourced directly from Alliance (ZFIN/MGI) curated records — open the allele tabs for allele-specific references rather than gene-level PubMed matches.</div>`;
+                   `<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Allele symbols sourced directly from Alliance (ZFIN/MGI) curated records — open the allele tabs for allele-specific references rather than gene-level PubMed matches.</div>`;
           })()}
         </div>
 
         <div style="padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
             <strong style="font-size:12.5px;">Suitability Weights (ZF ${suit.zebrafish.total} · MM ${suit.mouse.total})</strong>
-            <button type="button" id="btn-reset-suit-weights" class="btn btn-sm" style="font-size:9.5px;padding:1px 6px;">Reset</button>
+            <button type="button" id="btn-reset-suit-weights" class="btn btn-sm" style="font-size:11px;padding:1px 6px;">Reset</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             ${sliderRow('seq', 'Conservation')}
@@ -4217,7 +4217,7 @@ function renderGapFillInsightsPanel() {
             ${sliderRow('conc', 'Concordance')}
             ${sliderRow('expr', 'Atlas Depth')}
           </div>
-          <details style="margin-top:8px;font-size:10.5px;color:var(--muted);">
+          <details style="margin-top:8px;font-size:11.5px;color:var(--muted);">
             <summary style="cursor:pointer;font-weight:600;color:var(--ink-2);">Calibration &amp; provenance</summary>
             <p style="margin:5px 0;">${esc(SUITABILITY_CALIBRATION_BENCHMARK.provenance)}</p>
             <ul style="margin:4px 0 0 14px;padding:0;">
@@ -4372,7 +4372,7 @@ function renderReport() {
     </header>
 
     <div class="species-bar">
-      <div style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">Active Deep-Dive Model:</div>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">Active Deep-Dive Model:</div>
       ${renderInlineSpeciesSwitch()}
     </div>
 
@@ -4391,10 +4391,10 @@ function renderReport() {
           + (d.human?.panelApp?.panels || []).filter((r) => textMatchesPatient(r.name, ptTerms)).length;
         const totalN = hpoN + zfN + mmN + impcN + disN;
         const jumpPill = (label, n, tab, sp) => n > 0
-          ? `<button type="button" class="pill pill-good" style="cursor:pointer;border:none;font-size:10.5px;" data-pt-jump="${tab}" ${sp ? `data-pt-sp="${sp}"` : ''}>${label}: ${n}</button>`
+          ? `<button type="button" class="pill pill-good" style="cursor:pointer;border:none;font-size:11.5px;" data-pt-jump="${tab}" ${sp ? `data-pt-sp="${sp}"` : ''}>${label}: ${n}</button>`
           : '';
         summaryHTML = `
-          <div style="width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;">
+          <div style="width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;">
             ${totalN > 0
               ? `<span style="color:var(--emerald);font-weight:700;">✓ ${totalN} match${totalN === 1 ? '' : 'es'}:</span>
                  ${jumpPill('HPO', hpoN, 'disease', '')}
@@ -4402,29 +4402,29 @@ function renderReport() {
                  ${jumpPill('MGI', mmN, 'models', 'mouse')}
                  ${jumpPill('IMPC', impcN, 'models', 'mouse')}
                  ${jumpPill('Disease', disN, 'disease', '')}`
-              : `<span class="pill pill-warn" style="font-size:10.5px;">0 direct matches for "${esc(ptTerms.join(', '))}"</span>`}
-            <button type="button" id="patient-hpo-reverse" class="btn btn-sm" style="margin-left:auto;font-size:10.5px;padding:2px 8px;">Find other genes matching these phenotypes →</button>
+              : `<span class="pill pill-warn" style="font-size:11.5px;">0 direct matches for "${esc(ptTerms.join(', '))}"</span>`}
+            <button type="button" id="patient-hpo-reverse" class="btn btn-sm" style="margin-left:auto;font-size:11.5px;padding:2px 8px;">Find other genes matching these phenotypes →</button>
           </div>
         `;
       }
       const singleConc = computeSingleGeneHpoConcordance(state.patientPhenoRaw, state.data);
       const hpoSuggestions = (h.hpo?.items || []).slice(0, 8).map((x) => x.name || x.term || '').filter(Boolean);
       const snapBanner = state.frozenSnapshot ? `
-        <div style="margin-bottom:8px;padding:7px 12px;border-radius:8px;background:#eff6ff;border:1px solid #93c5fd;font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div style="margin-bottom:8px;padding:7px 12px;border-radius:8px;background:#eff6ff;border:1px solid #93c5fd;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span><strong>Frozen Snapshot:</strong> <code class="mono">${esc(state.frozenSnapshot.id)}</code> · Pinned ${esc((state.frozenSnapshot.frozenAt || '').slice(0, 19).replace('T', ' '))} UTC · ${esc(state.frozenSnapshot.pinnedSources?.zebrafishAssembly || 'GRCz12tu')} / ${esc(state.frozenSnapshot.pinnedSources?.mouseAssembly || 'GRCm39')}</span>
-          <button type="button" class="btn btn-sm" id="btn-download-snapshot-json" style="font-size:10.5px;padding:2px 8px;">Download JSON Backup</button>
+          <button type="button" class="btn btn-sm" id="btn-download-snapshot-json" style="font-size:11.5px;padding:2px 8px;">Download JSON Backup</button>
         </div>` : '';
       const vn = state.variantNotice;
       const vnBanner = vn ? `
-        <div style="margin-bottom:8px;padding:9px 12px;border-radius:8px;background:${vn.proteinVariant ? '#f0fdf4' : vn.isNonCoding ? '#fffbeb' : '#fef2f2'};border:1px solid ${vn.proteinVariant ? '#86efac' : vn.isNonCoding ? '#fcd34d' : '#fca5a5'};font-size:12px;">
+        <div style="margin-bottom:8px;padding:9px 12px;border-radius:8px;background:${vn.proteinVariant ? '#f0fdf4' : vn.isNonCoding ? '#fffbeb' : '#fef2f2'};border:1px solid ${vn.proteinVariant ? '#86efac' : vn.isNonCoding ? '#fcd34d' : '#fca5a5'};font-size:13px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <strong>${vn.resolving ? 'Resolving variant…' : vn.proteinVariant ? 'Variant Normalized' : vn.isNonCoding ? 'Non-Coding / Splice Variant — Not a Residue Swap' : 'Variant Input Notice'}</strong>
-            <span class="pill ${vn.proteinVariant ? 'pill-good' : vn.isNonCoding ? 'pill-warn' : 'pill-bad'}" style="font-size:10px;">${esc(vn.kind || 'notice')}${vn.source ? ` · ${esc(vn.source)}` : ''}</span>
+            <span class="pill ${vn.proteinVariant ? 'pill-good' : vn.isNonCoding ? 'pill-warn' : 'pill-bad'}" style="font-size:11.5px;">${esc(vn.kind || 'notice')}${vn.source ? ` · ${esc(vn.source)}` : ''}</span>
           </div>
-          <div style="margin-top:4px;font-size:11.5px;">${esc(vn.message || '')}</div>
+          <div style="margin-top:4px;font-size:12.5px;">${esc(vn.message || '')}</div>
           ${Array.isArray(vn.recommendedAssays) && vn.recommendedAssays.length && !vn.proteinVariant ? `
             <div style="margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;">
-              ${vn.recommendedAssays.map((a) => `<div style="padding:5px 8px;border-radius:5px;background:rgba(255,255,255,0.7);border:1px solid var(--border);font-size:11px;"><strong>${esc(a.tool)}</strong><div style="color:var(--muted);font-size:10px;">${esc(a.rationale)}</div></div>`).join('')}
+              ${vn.recommendedAssays.map((a) => `<div style="padding:5px 8px;border-radius:5px;background:rgba(255,255,255,0.7);border:1px solid var(--border);font-size:12px;"><strong>${esc(a.tool)}</strong><div style="color:var(--muted);font-size:11.5px;">${esc(a.rationale)}</div></div>`).join('')}
             </div>` : ''}
         </div>` : '';
       return `
@@ -4432,16 +4432,16 @@ function renderReport() {
         ${vnBanner}
         <div class="patient-hpo-bar" style="flex-wrap:wrap;">
           <span class="clinical-strip-lbl">Patient Features:</span>
-          <input id="patient-hpo-input" class="input" style="flex:1;min-width:210px;padding:5px 10px;font-size:12px;" type="text" value="${esc(state.patientPhenoRaw)}" placeholder="Highlight &amp; score HPO terms (e.g. seizure, hearing, ataxia)" aria-label="Patient phenotypes to highlight" />
+          <input id="patient-hpo-input" class="input" style="flex:1;min-width:210px;padding:5px 10px;font-size:13px;" type="text" value="${esc(state.patientPhenoRaw)}" placeholder="Highlight &amp; score HPO terms (e.g. seizure, hearing, ataxia)" aria-label="Patient phenotypes to highlight" />
           <button type="button" id="patient-hpo-apply" class="btn btn-sm btn-primary">Match</button>
-          ${singleConc.score !== null ? `<span class="pill ${singleConc.score >= 60 ? 'pill-good' : singleConc.score >= 30 ? 'pill-info' : 'pill-warn'}" style="font-size:10.5px;">Score ${singleConc.score}%</span>` : ''}
+          ${singleConc.score !== null ? `<span class="pill ${singleConc.score >= 60 ? 'pill-good' : singleConc.score >= 30 ? 'pill-info' : 'pill-warn'}" style="font-size:11.5px;">Score ${singleConc.score}%</span>` : ''}
           ${ptTerms.length ? `<button type="button" id="patient-hpo-clear" class="btn btn-sm">Clear</button>` : ''}
-          <button type="button" id="btn-export-phenopacket" class="btn btn-sm" style="font-size:10.5px;padding:3px 8px;" title="Export GA4GH Phenopacket v2 JSON">Export Phenopacket</button>
-          <label class="btn btn-sm" style="font-size:10.5px;padding:3px 8px;cursor:pointer;" title="Import GA4GH Phenopacket v2 JSON">Import Phenopacket<input type="file" id="input-import-phenopacket" accept=".json,application/json" style="display:none;" /></label>
-          <button type="button" id="btn-freeze-snapshot" class="btn btn-sm" style="font-size:10.5px;padding:3px 8px;" title="Pin current report data &amp; source versions to a citable snapshot">Freeze Snapshot</button>
+          <button type="button" id="btn-export-phenopacket" class="btn btn-sm" style="font-size:11.5px;padding:3px 8px;" title="Export GA4GH Phenopacket v2 JSON">Export Phenopacket</button>
+          <label class="btn btn-sm" style="font-size:11.5px;padding:3px 8px;cursor:pointer;" title="Import GA4GH Phenopacket v2 JSON">Import Phenopacket<input type="file" id="input-import-phenopacket" accept=".json,application/json" style="display:none;" /></label>
+          <button type="button" id="btn-freeze-snapshot" class="btn btn-sm" style="font-size:11.5px;padding:3px 8px;" title="Pin current report data &amp; source versions to a citable snapshot">Freeze Snapshot</button>
           ${hpoSuggestions.length ? `<div style="width:100%;display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px;">
-            <span style="font-size:10px;color:var(--muted);">Quick HPO picker:</span>
-            ${hpoSuggestions.map((lbl) => `<button type="button" class="btn btn-sm" style="font-size:10px;padding:1px 6px;" data-add-hpo="${esc(lbl)}">+ ${esc(lbl)}</button>`).join('')}
+            <span style="font-size:11.5px;color:var(--muted);">Quick HPO picker:</span>
+            ${hpoSuggestions.map((lbl) => `<button type="button" class="btn btn-sm" style="font-size:11.5px;padding:1px 6px;" data-add-hpo="${esc(lbl)}">+ ${esc(lbl)}</button>`).join('')}
           </div>` : ''}
           ${summaryHTML}
         </div>
@@ -4980,7 +4980,7 @@ function renderBatchView() {
           <button type="button" id="batch-example-btn" class="btn btn-sm">Load 9-gene example</button>
           ${rows.length ? `<button type="button" id="batch-csv-btn" class="btn btn-sm">Download CSV (${rows.length})</button>` : ''}
         </div>
-        <div id="batch-vcf-status" style="margin-top:6px;font-size:11.5px;color:var(--emerald);">${state.batchVcfNote ? esc(state.batchVcfNote) : ''}</div>
+        <div id="batch-vcf-status" style="margin-top:6px;font-size:12.5px;color:var(--emerald);">${state.batchVcfNote ? esc(state.batchVcfNote) : ''}</div>
       </div>
     </section>
 
@@ -4996,29 +4996,29 @@ function renderBatchView() {
           <input type="text" id="hpo-search-input" class="input" style="flex:1;min-width:240px;" placeholder="e.g. seizures, microcephaly, hypotonia" value="${esc(state.hpoSearchQuery || '')}" />
           <button type="button" id="hpo-search-btn" class="btn btn-primary btn-sm" ${state.hpoSearchLoading ? 'disabled' : ''}>${state.hpoSearchLoading ? 'Searching Monarch…' : 'Find Candidate Genes'}</button>
         </div>
-        ${state.hpoSearchTerms?.length ? `<div style="margin-top:6px;font-size:11px;color:var(--muted);">Resolved HPO: ${state.hpoSearchTerms.map((t) => `<code>${esc(t.id)}</code> (${esc(t.label)})`).join(' · ')}</div>` : ''}
+        ${state.hpoSearchTerms?.length ? `<div style="margin-top:6px;font-size:12px;color:var(--muted);">Resolved HPO: ${state.hpoSearchTerms.map((t) => `<code>${esc(t.id)}</code> (${esc(t.label)})`).join(' · ')}</div>` : ''}
         ${state.hpoSearchResults?.length ? `
           <div style="margin-top:8px;display:flex;justify-content:flex-end;">
             <button type="button" id="hpo-send-batch-btn" class="btn btn-sm">Load Top ${state.hpoSearchResults.length} into Batch Triage ↑</button>
           </div>
           <div class="table-wrap" style="margin-top:6px;">
-            <table class="data-table" style="font-size:11.5px;">
+            <table class="data-table" style="font-size:12.5px;">
               <thead><tr><th>Gene</th><th>HPO Matches</th><th>Zebrafish</th><th>Mouse</th><th>P/LP Missense in ZF</th><th></th></tr></thead>
               <tbody>
                 ${state.hpoSearchResults.map((r) => `
                   <tr>
                     <td><strong class="mono">${esc(r.symbol)}</strong></td>
-                    <td><strong>${r.matchCount}</strong> <span style="font-size:10px;color:var(--muted);">${esc(r.matchedTerms.join(', '))}</span></td>
-                    <td>${r.zfSupported ? `<span class="pill pill-good" style="font-size:9.5px;">${esc(r.zfSymbols.join(', ') || 'Yes')}</span>` : r.zfStructOnly ? `<span class="pill pill-warn" style="font-size:9.5px;">Struct only</span>` : `<span style="color:var(--muted);">—</span>`}</td>
-                    <td>${r.mmSupported ? `<span class="pill pill-info" style="font-size:9.5px;">${esc(r.mmSymbols.join(', ') || 'Yes')}</span>` : `<span style="color:var(--muted);">—</span>`}</td>
+                    <td><strong>${r.matchCount}</strong> <span style="font-size:11.5px;color:var(--muted);">${esc(r.matchedTerms.join(', '))}</span></td>
+                    <td>${r.zfSupported ? `<span class="pill pill-good" style="font-size:11px;">${esc(r.zfSymbols.join(', ') || 'Yes')}</span>` : r.zfStructOnly ? `<span class="pill pill-warn" style="font-size:11px;">Struct only</span>` : `<span style="color:var(--muted);">—</span>`}</td>
+                    <td>${r.mmSupported ? `<span class="pill pill-info" style="font-size:11px;">${esc(r.mmSymbols.join(', ') || 'Yes')}</span>` : `<span style="color:var(--muted);">—</span>`}</td>
                     <td class="mono">${r.plpZfPct != null ? `<strong>${r.plpZfPct}%</strong> (${r.plpZfExact}/${r.plpTotal})` : '—'}</td>
-                    <td><button type="button" class="btn btn-sm" style="font-size:10px;padding:2px 6px;" data-hpo-open="${esc(r.symbol)}">Open</button></td>
+                    <td><button type="button" class="btn btn-sm" style="font-size:11.5px;padding:2px 6px;" data-hpo-open="${esc(r.symbol)}">Open</button></td>
                   </tr>
                 `).join('')}
               </tbody>
             </table>
           </div>
-        ` : (state.hpoSearchDone ? `<div style="margin-top:8px;font-size:11.5px;color:var(--muted);">No matching genes returned. Try broader terms like <code>seizure</code> or <code>ataxia</code>.</div>` : '')}
+        ` : (state.hpoSearchDone ? `<div style="margin-top:8px;font-size:12.5px;color:var(--muted);">No matching genes returned. Try broader terms like <code>seizure</code> or <code>ataxia</code>.</div>` : '')}
       </div>
     </section>
 
@@ -5049,23 +5049,23 @@ function renderBatchView() {
             </thead>
             <tbody>
               ${rows.map((r) => r.error ? `
-                <tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td><td colspan="10" style="color:var(--crimson);font-size:12px;">${esc(r.error)}</td></tr>
+                <tr><td class="mono" style="font-weight:700;">${esc(r.symbol)}</td><td colspan="10" style="color:var(--crimson);font-size:13px;">${esc(r.error)}</td></tr>
               ` : `
                 <tr class="clickable" data-batch-open="${esc(r.symbol)}">
                   <td>
                     <div class="mono" style="font-weight:700;color:var(--accent);">${esc(r.symbol)}</div>
-                    ${r.omimGeneId ? `<div class="mono" style="font-size:10.5px;color:var(--muted);">OMIM:${esc(r.omimGeneId)}</div>` : ''}
+                    ${r.omimGeneId ? `<div class="mono" style="font-size:11.5px;color:var(--muted);">OMIM:${esc(r.omimGeneId)}</div>` : ''}
                   </td>
                   <td title="${esc((r.tractabilityFactors || []).join(' · '))}" style="white-space:nowrap;">
                     <strong class="mono" style="color:${r.tractabilityScore >= 75 ? 'var(--emerald)' : r.tractabilityScore >= 55 ? 'var(--accent)' : 'var(--amber)'};">${r.tractabilityScore}</strong>
-                    <div style="font-size:9.5px;color:var(--muted);">${esc(r.tractabilityTier || '')}</div>
+                    <div style="font-size:11px;color:var(--muted);">${esc(r.tractabilityTier || '')}</div>
                   </td>
-                  <td class="mono" style="font-size:11.5px;white-space:nowrap;">${r.pLI != null ? r.pLI.toFixed(2) : '—'} <span style="color:var(--muted);">/ ${r.loeuf != null ? r.loeuf.toFixed(2) : '—'}</span></td>
-                  <td class="mono" style="font-size:12px;white-space:nowrap;">${r.zfId != null ? `${r.zfId}%` : '—'}${r.zfMult > 1 ? ` <span class="pill pill-warn" style="font-size:9.5px;">1:${r.zfMult}</span>` : ''}</td>
-                  <td class="mono" style="font-size:11.5px;white-space:nowrap;">${fmtNum(r.zfAlleles)} / ${fmtNum(r.zfPhenos)}${r.hasDaniocell ? ' <span title="In Daniocell scRNA-seq" style="color:var(--emerald);">●</span>' : ''}</td>
+                  <td class="mono" style="font-size:12.5px;white-space:nowrap;">${r.pLI != null ? r.pLI.toFixed(2) : '—'} <span style="color:var(--muted);">/ ${r.loeuf != null ? r.loeuf.toFixed(2) : '—'}</span></td>
+                  <td class="mono" style="font-size:13px;white-space:nowrap;">${r.zfId != null ? `${r.zfId}%` : '—'}${r.zfMult > 1 ? ` <span class="pill pill-warn" style="font-size:11px;">1:${r.zfMult}</span>` : ''}</td>
+                  <td class="mono" style="font-size:12.5px;white-space:nowrap;">${fmtNum(r.zfAlleles)} / ${fmtNum(r.zfPhenos)}${r.hasDaniocell ? ' <span title="In Daniocell scRNA-seq" style="color:var(--emerald);">●</span>' : ''}</td>
                   <td class="mono" style="font-weight:700;color:${r.zfScore >= 70 ? 'var(--emerald)' : 'var(--accent)'};">${r.zfScore}</td>
-                  <td class="mono" style="font-size:12px;white-space:nowrap;">${r.mmId != null ? `${r.mmId}%` : '—'}${r.mmMult > 1 ? ` <span class="pill pill-warn" style="font-size:9.5px;">1:${r.mmMult}</span>` : ''}</td>
-                  <td class="mono" style="font-size:11.5px;white-space:nowrap;">${fmtNum(r.mmAlleles)} / ${fmtNum(r.mmPhenos)}</td>
+                  <td class="mono" style="font-size:13px;white-space:nowrap;">${r.mmId != null ? `${r.mmId}%` : '—'}${r.mmMult > 1 ? ` <span class="pill pill-warn" style="font-size:11px;">1:${r.mmMult}</span>` : ''}</td>
+                  <td class="mono" style="font-size:12.5px;white-space:nowrap;">${fmtNum(r.mmAlleles)} / ${fmtNum(r.mmPhenos)}</td>
                   <td class="mono" style="font-weight:700;color:${r.mmScore >= 70 ? 'var(--emerald)' : 'var(--amber)'};">${r.mmScore}</td>
                   <td>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;">
@@ -5229,28 +5229,28 @@ function openCaseNoteModal() {
       </div>
       <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0b6b78;padding-bottom:10px;">
         <div>
-          <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0b6b78;">TailFinBase · Variant Board 1-Page Summary</div>
+          <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0b6b78;">TailFinBase · Variant Board 1-Page Summary</div>
           <h1 style="font-size:22px;margin-top:2px;">${esc(h.symbol || d.query)}${state.parsedVariant ? ` · ${esc(state.parsedVariant.label)}` : ''}</h1>
-          <div style="font-size:12px;color:#475569;margin-top:2px;">${esc(h.name || '')} ${h.maneSelect?.refseqId ? `· MANE ${esc(h.maneSelect.refseqId)}` : ''} ${h.omimGeneId ? `· OMIM:${esc(h.omimGeneId)}` : ''}</div>
+          <div style="font-size:13px;color:#475569;margin-top:2px;">${esc(h.name || '')} ${h.maneSelect?.refseqId ? `· MANE ${esc(h.maneSelect.refseqId)}` : ''} ${h.omimGeneId ? `· OMIM:${esc(h.omimGeneId)}` : ''}</div>
         </div>
-        <div style="text-align:right;font-size:11px;color:#64748b;">
+        <div style="text-align:right;font-size:12px;color:#64748b;">
           <div>${new Date().toLocaleDateString()}</div>
           <div>Research Use Only</div>
         </div>
       </div>
 
-      ${state.patientPhenoRaw ? `<div style="margin-top:10px;padding:7px 10px;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;font-size:12px;"><strong>Patient Features:</strong> ${esc(state.patientPhenoRaw)}</div>` : ''}
+      ${state.patientPhenoRaw ? `<div style="margin-top:10px;padding:7px 10px;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;font-size:13px;"><strong>Patient Features:</strong> ${esc(state.patientPhenoRaw)}</div>` : ''}
 
       <div class="casenote-grid">
         <div class="casenote-box">
-          <h3 style="font-size:12px;color:#0b6b78;margin-bottom:6px;"><span style="text-transform:uppercase;">Zebrafish</span> — <em>${esc(z.symbol || '—')}</em> (${suit.zebrafish.total}/100)</h3>
+          <h3 style="font-size:13px;color:#0b6b78;margin-bottom:6px;"><span style="text-transform:uppercase;">Zebrafish</span> — <em>${esc(z.symbol || '—')}</em> (${suit.zebrafish.total}/100)</h3>
           <div><strong>Orthology:</strong> 1:${d.zebrafishOrthologs?.length || 0} (${z.orthology?.percId ? `${z.orthology.percId.toFixed(1)}% id` : '—'})</div>
           <div><strong>Variant:</strong> ${zAln && !zAln.outOfRange ? `${zAln.hit.hAA}${zAln.hit.hPos} → ${zAln.hit.fAA}${zAln.hit.fPos ?? 'gap'} (${zAln.verdict}, ${zAln.flankPct}% ±10aa)` : 'Not entered'}</div>
           <div><strong>ZFIN Resources:</strong> ${fmtNum(z.alleles?.total ?? 0)} alleles · ${fmtNum(z.phenotypes?.total ?? 0)} phenotypes</div>
           <div><strong>Concordance:</strong> ${conc.totalHumanSystems ? `${conc.zfOverlap}/${conc.totalHumanSystems} human systems` : '—'}${d.phenotypeSimilarity?.zebrafish?.averageScore ? ` · uPheno IC ${d.phenotypeSimilarity.zebrafish.averageScore.toFixed(1)}` : ''}</div>
         </div>
         <div class="casenote-box">
-          <h3 style="font-size:12px;color:#b45309;margin-bottom:6px;"><span style="text-transform:uppercase;">Mouse</span> — <em>${esc(m.symbol || '—')}</em> (${suit.mouse.total}/100)</h3>
+          <h3 style="font-size:13px;color:#b45309;margin-bottom:6px;"><span style="text-transform:uppercase;">Mouse</span> — <em>${esc(m.symbol || '—')}</em> (${suit.mouse.total}/100)</h3>
           <div><strong>Orthology:</strong> 1:${d.mouseOrthologs?.length || 0} (${m.orthology?.percId ? `${m.orthology.percId.toFixed(1)}% id` : '—'})</div>
           <div><strong>Variant:</strong> ${mAln && !mAln.outOfRange ? `${mAln.hit.hAA}${mAln.hit.hPos} → ${mAln.hit.fAA}${mAln.hit.fPos ?? 'gap'} (${mAln.verdict}, ${mAln.flankPct}% ±10aa)` : 'Not entered'}</div>
           <div><strong>MGI / IMPC:</strong> ${fmtNum(m.alleles?.total ?? 0)} alleles · ${fmtNum(m.phenotypes?.total ?? 0)} phenotypes${m.impc?.lethalityFlag ? ` · ⚠ ${esc(m.impc.lethalityFlag)}` : ''}</div>
@@ -5260,13 +5260,13 @@ function openCaseNoteModal() {
 
       <div class="casenote-grid">
         <div class="casenote-box">
-          <h3 style="font-size:12px;text-transform:uppercase;color:#334155;margin-bottom:6px;">Human Constraint &amp; Validity</h3>
+          <h3 style="font-size:13px;text-transform:uppercase;color:#334155;margin-bottom:6px;">Human Constraint &amp; Validity</h3>
           <div><strong>gnomAD v4:</strong> pLI ${fmtDec(g.pLI, 3)} · LOEUF ${fmtDec(g.oe_lof_upper, 2)} · o/e Mis ${fmtDec(g.oe_mis, 2)} · Mis Z ${fmtDec(g.mis_z, 2)}</div>
           <div><strong>GenCC:</strong> ${h.gencc?.items?.[0] ? `${esc(h.gencc.items[0].classification)} (${esc(h.gencc.items[0].submitter)}, ${esc(h.gencc.items[0].moi || '')})` : '—'}</div>
           <div><strong>PanelApp:</strong> ${h.panelApp ? `${h.panelApp.greenCount} Green / ${h.panelApp.totalPanels} panels (${esc(h.panelApp.modesOfInheritance.join(', '))})` : '—'}</div>
         </div>
         <div class="casenote-box">
-          <h3 style="font-size:12px;text-transform:uppercase;color:#334155;margin-bottom:6px;">Variant In-Silico &amp; Pop Frequency</h3>
+          <h3 style="font-size:13px;text-transform:uppercase;color:#334155;margin-bottom:6px;">Variant In-Silico &amp; Pop Frequency</h3>
           ${vs ? `
             <div><strong>${esc(vs.change)}</strong> (${esc(vs.hgvsGenomic || 'GRCh38')})</div>
             <div>AlphaMissense: <strong>${vs.alphaMissense?.score?.toFixed(3) ?? '—'}</strong> (${esc(vs.alphaMissense?.pred || '')}) · REVEL: <strong>${vs.revel?.score?.toFixed(3) ?? '—'}</strong> · CADD: <strong>${vs.cadd?.phred?.toFixed(1) ?? '—'}</strong></div>
@@ -5277,12 +5277,12 @@ function openCaseNoteModal() {
 
       ${(h.omimDiseases || []).length ? `
         <div class="casenote-box" style="margin-top:12px;">
-          <h3 style="font-size:12px;text-transform:uppercase;color:#334155;margin-bottom:6px;">Associated Human Mendelian Diseases (OMIM / UniProt)</h3>
+          <h3 style="font-size:13px;text-transform:uppercase;color:#334155;margin-bottom:6px;">Associated Human Mendelian Diseases (OMIM / UniProt)</h3>
           ${h.omimDiseases.slice(0, 4).map((dis) => `<div style="margin-bottom:5px;"><strong>${esc(dis.name)}</strong>${dis.acronym ? ` [${esc(dis.acronym)}]` : ''}${dis.mim ? ` (OMIM:${esc(dis.mim)})` : ''}: ${esc((dis.description || '').slice(0, 260))}${(dis.description || '').length > 260 ? '…' : ''}</div>`).join('')}
         </div>
       ` : ''}
 
-      <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:10.5px;color:#64748b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:11.5px;color:#64748b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
         <span>Generated by TailFinBase (${esc(window.location.href)})</span>
         <span>Sources: Alliance (ZFIN/MGI), IMPC, Daniocell, GenCC, PanelApp, Orphanet, UniProt/OMIM, gnomAD v4, AlphaFold, MyVariant.info</span>
       </div>
@@ -5569,8 +5569,8 @@ function toggleProvenanceDrawer(open) {
     const sources = d?.sources || {};
     const rows = Object.entries(sources).map(([, s]) => `
       <a class="prov-item" href="${esc(s.url)}" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-sm);text-decoration:none;">
-        <span style="font-size:12px;font-weight:600;color:var(--ink);">${esc(s.label)}</span>
-        <span class="mono" style="font-size:11px;color:${s.status === 'ok' ? 'var(--emerald)' : s.status === 'empty' ? 'var(--muted)' : 'var(--crimson)'};">
+        <span style="font-size:13px;font-weight:600;color:var(--ink);">${esc(s.label)}</span>
+        <span class="mono" style="font-size:12px;color:${s.status === 'ok' ? 'var(--emerald)' : s.status === 'empty' ? 'var(--muted)' : 'var(--crimson)'};">
           ${s.status === 'ok' ? `● ${s.ms} ms` : s.status === 'empty' ? '○ empty' : '✕ err'}
         </span>
       </a>
@@ -5579,14 +5579,14 @@ function toggleProvenanceDrawer(open) {
       <div style="display:flex;flex-direction:column;gap:10px;">
         <div class="edit-card">
           <div class="insilico-lbl">Snapshot Timestamp</div>
-          <div style="font-size:12px;margin-top:2px;">${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:3px;">${d ? `Aggregation: ${fmtNum(d.totalMs)} ms (${d.fromCache ? 'cached' : 'live'})` : 'Load a gene to inspect live source timings.'}</div>
+          <div style="font-size:13px;margin-top:2px;">${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">${d ? `Aggregation: ${fmtNum(d.totalMs)} ms (${d.fromCache ? 'cached' : 'live'})` : 'Load a gene to inspect live source timings.'}</div>
         </div>
         <div class="edit-card" id="prov-local-manifest">
           <div class="insilico-lbl">Local Sharded Indexes (Refresh every 14 days)</div>
-          <div style="font-size:11.5px;color:var(--ink-2);margin-top:4px;">• <strong>Daniocell 2023:</strong> 26,729 genes · 489,686 cells (3–120 hpf)</div>
-          <div style="font-size:11.5px;color:var(--ink-2);margin-top:2px;">• <strong>GenCC Validity:</strong> 6,165 genes · 34,455 assertions</div>
-          <div id="prov-manifest-extra" style="font-size:11px;color:var(--muted);margin-top:4px;">Loading local bulk shard manifest…</div>
+          <div style="font-size:12.5px;color:var(--ink-2);margin-top:4px;">• <strong>Daniocell 2023:</strong> 26,729 genes · 489,686 cells (3–120 hpf)</div>
+          <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px;">• <strong>GenCC Validity:</strong> 6,165 genes · 34,455 assertions</div>
+          <div id="prov-manifest-extra" style="font-size:12px;color:var(--muted);margin-top:4px;">Loading local bulk shard manifest…</div>
         </div>
         <div style="display:flex;gap:6px;">
           <button type="button" id="prov-cite-btn" class="btn btn-sm" style="flex:1;">Methods &amp; Citations</button>
@@ -5622,7 +5622,7 @@ function openMethodsCitationsModal() {
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:14px;">
           <div>
             <h2 style="margin:0;font-size:17px;">Methods Paragraph &amp; Citation Bundle</h2>
-            <div style="font-size:12px;color:var(--muted);">Ready-to-paste text for manuscripts, grants, and variant boards</div>
+            <div style="font-size:13px;color:var(--muted);">Ready-to-paste text for manuscripts, grants, and variant boards</div>
           </div>
           <button type="button" id="util-close" class="btn btn-sm">Close</button>
         </div>
@@ -5632,7 +5632,7 @@ function openMethodsCitationsModal() {
               <strong style="font-size:12.5px;">Auto-Generated Methods Paragraph (${esc(state.data?.human?.symbol || '')})</strong>
               <button type="button" id="copy-methods-btn" class="btn btn-sm btn-primary">Copy Methods</button>
             </div>
-            <textarea readonly class="input" style="width:100%;min-height:110px;font-size:12px;line-height:1.5;">${esc(methods)}</textarea>
+            <textarea readonly class="input" style="width:100%;min-height:110px;font-size:13px;line-height:1.5;">${esc(methods)}</textarea>
           </div>
         ` : `<div class="empty-state" style="margin-bottom:14px;">Load a gene first to generate a tailored Methods paragraph.</div>`}
         <div>
@@ -5647,7 +5647,7 @@ function openMethodsCitationsModal() {
               <button type="button" id="dl-cites-btn" class="btn btn-sm">Download .${fmt === 'bibtex' ? 'bib' : fmt === 'ris' ? 'ris' : 'txt'}</button>
             </div>
           </div>
-          <textarea readonly class="input mono" style="width:100%;min-height:210px;font-size:11px;line-height:1.45;">${esc(cites)}</textarea>
+          <textarea readonly class="input mono" style="width:100%;min-height:210px;font-size:12px;line-height:1.45;">${esc(cites)}</textarea>
         </div>
       </div>
     `;
@@ -5691,8 +5691,8 @@ async function openApiDocsModal() {
       <div class="casenote-sheet" style="max-width:820px;">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
           <div>
-            <h2 style="margin:0;font-size:17px;">${esc(schema.name)} <span class="pill pill-info" style="font-size:10px;">v${esc(schema.version)}</span></h2>
-            <div style="font-size:12px;color:var(--muted);">${esc(schema.description)}</div>
+            <h2 style="margin:0;font-size:17px;">${esc(schema.name)} <span class="pill pill-info" style="font-size:11.5px;">v${esc(schema.version)}</span></h2>
+            <div style="font-size:13px;color:var(--muted);">${esc(schema.description)}</div>
           </div>
           <div style="display:flex;gap:6px;">
             <a href="/api/schema" target="_blank" rel="noopener" class="btn btn-sm">Raw Schema ↗</a>
@@ -5704,7 +5704,7 @@ async function openApiDocsModal() {
             <span class="insilico-lbl">Quick Example</span>
             <button type="button" id="copy-curl-btn" class="btn btn-sm">Copy curl</button>
           </div>
-          <code class="mono" style="font-size:11.5px;display:block;overflow-x:auto;">${esc(curlEx)}</code>
+          <code class="mono" style="font-size:12.5px;display:block;overflow-x:auto;">${esc(curlEx)}</code>
         </div>
         <div class="table-wrap" style="max-height:55vh;overflow-y:auto;">
           <table class="data-table">
@@ -5712,10 +5712,10 @@ async function openApiDocsModal() {
             <tbody>
               ${(schema.endpoints || []).map((ep) => `
                 <tr>
-                  <td><span class="pill ${ep.method === 'POST' ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">${esc(ep.method)}</span></td>
-                  <td class="mono" style="font-size:11.5px;white-space:nowrap;">${esc(ep.path)}</td>
-                  <td class="mono" style="font-size:10.5px;color:var(--muted);">${esc((ep.params || []).join(', ') || '—')}</td>
-                  <td style="font-size:11.5px;color:var(--ink-2);">${esc(ep.description)}</td>
+                  <td><span class="pill ${ep.method === 'POST' ? 'pill-warn' : 'pill-good'}" style="font-size:11.5px;">${esc(ep.method)}</span></td>
+                  <td class="mono" style="font-size:12.5px;white-space:nowrap;">${esc(ep.path)}</td>
+                  <td class="mono" style="font-size:11.5px;color:var(--muted);">${esc((ep.params || []).join(', ') || '—')}</td>
+                  <td style="font-size:12.5px;color:var(--ink-2);">${esc(ep.description)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -5759,15 +5759,15 @@ function openSlideDeckModal() {
           <div class="edit-card">
             <div class="insilico-lbl">Human Disease &amp; Identifiers</div>
             <div style="font-size:13px;font-weight:600;margin:4px 0;">${esc(h.name || '')}</div>
-            <div style="font-size:12px;color:var(--ink-2);">HGNC: ${esc(h.hgncId || '—')} · OMIM: ${esc(h.omimGeneId || '—')}</div>
-            <div style="font-size:12px;color:var(--ink-2);">MANE: ${esc(h.maneSelect?.refseqId || '—')}</div>
-            <div style="font-size:12px;margin-top:6px;"><strong>PanelApp Green:</strong> ${h.panelApp?.greenCount ?? 0} · <strong>GenCC:</strong> ${esc(h.gencc?.items?.[0]?.classification || '—')} · <strong>Orphanet:</strong> ${h.orphadata?.total ?? 0}</div>
+            <div style="font-size:13px;color:var(--ink-2);">HGNC: ${esc(h.hgncId || '—')} · OMIM: ${esc(h.omimGeneId || '—')}</div>
+            <div style="font-size:13px;color:var(--ink-2);">MANE: ${esc(h.maneSelect?.refseqId || '—')}</div>
+            <div style="font-size:13px;margin-top:6px;"><strong>PanelApp Green:</strong> ${h.panelApp?.greenCount ?? 0} · <strong>GenCC:</strong> ${esc(h.gencc?.items?.[0]?.classification || '—')} · <strong>Orphanet:</strong> ${h.orphadata?.total ?? 0}</div>
           </div>
           <div class="edit-card">
             <div class="insilico-lbl">gnomAD v4.1 Constraint &amp; MOI</div>
             <div style="font-size:13px;margin:6px 0;"><strong>pLI:</strong> ${g.pLI != null ? Number(g.pLI).toFixed(2) : '—'} · <strong>LOEUF:</strong> ${g.oe_lof_upper != null ? Number(g.oe_lof_upper).toFixed(2) : '—'} · <strong>mis_z:</strong> ${g.mis_z != null ? Number(g.mis_z).toFixed(2) : '—'}</div>
-            <div style="font-size:12px;color:var(--ink-2);"><strong>MOI Strategy (${esc(moi.label)}):</strong> ${esc(moi.rationale)}</div>
-            <div style="font-size:12px;margin-top:6px;"><strong>ClinVar variants:</strong> ${fmtNum(h.clinvar?.total ?? 0)} · <strong>Drugs (OT):</strong> ${fmtNum(h.drugs?.total ?? 0)}</div>
+            <div style="font-size:13px;color:var(--ink-2);"><strong>MOI Strategy (${esc(moi.label)}):</strong> ${esc(moi.rationale)}</div>
+            <div style="font-size:13px;margin-top:6px;"><strong>ClinVar variants:</strong> ${fmtNum(h.clinvar?.total ?? 0)} · <strong>Drugs (OT):</strong> ${fmtNum(h.drugs?.total ?? 0)}</div>
           </div>
         </div>
       `,
@@ -5780,18 +5780,18 @@ function openSlideDeckModal() {
           <div class="edit-card">
             <div class="insilico-lbl">Zebrafish (<em>Danio rerio</em>)</div>
             <div style="font-size:14px;font-weight:700;margin:4px 0;">${esc(z.symbol || 'Not mapped')} ${z.orthology?.pctId ? `(${Math.round(z.orthology.pctId)}% id)` : ''}</div>
-            <div style="font-size:12px;">Alleles: ${fmtNum(z.alleles?.total ?? 0)} · Phenotypes: ${fmtNum(z.phenotypes?.total ?? 0)}</div>
-            <div style="font-size:12px;">Ohnologs: <strong>${d.zebrafishOrthologs?.length || 0}</strong>${d.hasOhnologDuplication ? ' (WGD duplicated!)' : ' (1:1)'}</div>
-            <div style="font-size:12px;margin-top:6px;"><strong>NMD Adaptation:</strong> ${esc(comp.label)}</div>
-            <div style="font-size:12px;"><strong>Maternal Trap:</strong> ${esc(z.maternalFlag?.label || z.maternalFlag?.level || 'low')}</div>
+            <div style="font-size:13px;">Alleles: ${fmtNum(z.alleles?.total ?? 0)} · Phenotypes: ${fmtNum(z.phenotypes?.total ?? 0)}</div>
+            <div style="font-size:13px;">Ohnologs: <strong>${d.zebrafishOrthologs?.length || 0}</strong>${d.hasOhnologDuplication ? ' (WGD duplicated!)' : ' (1:1)'}</div>
+            <div style="font-size:13px;margin-top:6px;"><strong>NMD Adaptation:</strong> ${esc(comp.label)}</div>
+            <div style="font-size:13px;"><strong>Maternal Trap:</strong> ${esc(z.maternalFlag?.label || z.maternalFlag?.level || 'low')}</div>
           </div>
           <div class="edit-card">
             <div class="insilico-lbl">Mouse (<em>Mus musculus</em>)</div>
             <div style="font-size:14px;font-weight:700;margin:4px 0;">${esc(m.symbol || 'Not mapped')} ${m.orthology?.pctId ? `(${Math.round(m.orthology.pctId)}% id)` : ''}</div>
-            <div style="font-size:12px;">Alleles: ${fmtNum(m.alleles?.total ?? 0)} · Phenotypes: ${fmtNum(m.phenotypes?.total ?? 0)}</div>
-            <div style="font-size:12px;">IMPC viability: <strong>${esc(m.impc?.lethalityFlag || 'Viable / unflagged')}</strong></div>
-            <div style="font-size:12px;margin-top:6px;"><strong>Essentiality Risk:</strong> ${esc(ess.label)}</div>
-            <div style="font-size:12px;"><strong>Rescue Length:</strong> ${esc(h.rescueFeasibility?.label || '—')}</div>
+            <div style="font-size:13px;">Alleles: ${fmtNum(m.alleles?.total ?? 0)} · Phenotypes: ${fmtNum(m.phenotypes?.total ?? 0)}</div>
+            <div style="font-size:13px;">IMPC viability: <strong>${esc(m.impc?.lethalityFlag || 'Viable / unflagged')}</strong></div>
+            <div style="font-size:13px;margin-top:6px;"><strong>Essentiality Risk:</strong> ${esc(ess.label)}</div>
+            <div style="font-size:13px;"><strong>Rescue Length:</strong> ${esc(h.rescueFeasibility?.label || '—')}</div>
           </div>
         </div>
       `,
@@ -5803,16 +5803,16 @@ function openSlideDeckModal() {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
           <div class="edit-card">
             <div class="insilico-lbl">Zebrafish Plan (2–4 Weeks)</div>
-            <div style="font-size:12px;margin-top:5px;">${esc(moi.fish)}</div>
-            ${fg?.topGuides?.[0] ? `<div style="font-size:11.5px;margin-top:8px;"><strong>Top Lin 2025 gRNA:</strong> <code class="mono">${esc(fg.topGuides[0].spacer)}</code> (${esc(fg.topGuides[0].pam)}, aa ${fg.topGuides[0].cutAa})</div>` : ''}
-            ${fg?.recommendedPair ? `<div style="font-size:11px;color:var(--muted);">2-guide pair spacing: ${fg.recommendedPair.distanceBp} bp</div>` : ''}
-            <div style="font-size:11.5px;margin-top:8px;"><strong>Reporters:</strong> ${lines.slice(0, 2).map((l) => esc(l.line)).join(', ')}</div>
+            <div style="font-size:13px;margin-top:5px;">${esc(moi.fish)}</div>
+            ${fg?.topGuides?.[0] ? `<div style="font-size:12.5px;margin-top:8px;"><strong>Top Lin 2025 gRNA:</strong> <code class="mono">${esc(fg.topGuides[0].spacer)}</code> (${esc(fg.topGuides[0].pam)}, aa ${fg.topGuides[0].cutAa})</div>` : ''}
+            ${fg?.recommendedPair ? `<div style="font-size:12px;color:var(--muted);">2-guide pair spacing: ${fg.recommendedPair.distanceBp} bp</div>` : ''}
+            <div style="font-size:12.5px;margin-top:8px;"><strong>Reporters:</strong> ${lines.slice(0, 2).map((l) => esc(l.line)).join(', ')}</div>
           </div>
           <div class="edit-card">
             <div class="insilico-lbl">Mouse Plan (6–12 Months)</div>
-            <div style="font-size:12px;margin-top:5px;">${esc(moi.mouse)}</div>
-            <div style="font-size:11.5px;margin-top:8px;"><strong>Essentiality Guidance:</strong> ${esc(ess.recommendation)}</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:8px;">Generated via TailFinBase (${new Date().toISOString().slice(0, 10)})</div>
+            <div style="font-size:13px;margin-top:5px;">${esc(moi.mouse)}</div>
+            <div style="font-size:12.5px;margin-top:8px;"><strong>Essentiality Guidance:</strong> ${esc(ess.recommendation)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">Generated via TailFinBase (${new Date().toISOString().slice(0, 10)})</div>
           </div>
         </div>
       `,
@@ -5825,7 +5825,7 @@ function openSlideDeckModal() {
       <div class="casenote-sheet" style="max-width:860px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;">
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:18px;">
-            <span class="pill pill-info" style="font-size:10.5px;">${esc(sl.kicker)}</span>
+            <span class="pill pill-info" style="font-size:11.5px;">${esc(sl.kicker)}</span>
             <div style="display:flex;gap:6px;">
               <button type="button" id="sd-print" class="btn btn-sm">Print / Save PDF</button>
               <button type="button" id="util-close" class="btn btn-sm">Close</button>
@@ -5836,7 +5836,7 @@ function openSlideDeckModal() {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;margin-top:20px;">
           <button type="button" id="sd-prev" class="btn btn-sm" ${slideIdx === 0 ? 'disabled' : ''}>← Previous</button>
-          <span style="font-size:11.5px;color:var(--muted);">TailFinBase Variant Board Presenter</span>
+          <span style="font-size:12.5px;color:var(--muted);">TailFinBase Variant Board Presenter</span>
           <button type="button" id="sd-next" class="btn btn-sm btn-primary" ${slideIdx === slides.length - 1 ? 'disabled' : ''}>Next Slide →</button>
         </div>
       </div>
