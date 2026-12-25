@@ -4344,17 +4344,7 @@ function renderReport() {
             ${m?.symbol ? `<span class="gene-arrow">·</span><span class="gene-zf-title" style="color:#ea580c;">${esc(m.symbol)}</span>` : ''}
             ${d.hasOhnologDuplication ? `<span class="pill pill-warn">${d.zebrafishOrthologs.length} zebrafish ohnologs</span>` : ''}
           </div>
-          <div class="gene-fullname">${esc(h.name || active?.name || '')}</div>
-          <div class="id-chips">
-            ${h.hgncId ? `<a class="id-chip" href="https://www.genenames.org/data/gene-symbol-report/#!/hgnc_id/${encodeURIComponent(h.hgncId)}" target="_blank" rel="noopener"><span>HGNC</span>${esc(h.hgncId.replace(/^HGNC:/, ''))}</a>` : ''}
-            ${h.omimGeneId ? `<a class="id-chip" href="https://omim.org/entry/${encodeURIComponent(h.omimGeneId)}" target="_blank" rel="noopener"><span>OMIM</span>${esc(h.omimGeneId)}</a>` : ''}
-            ${h.maneSelect?.refseqId ? `<a class="id-chip" href="https://www.ensembl.org/Homo_sapiens/Transcript/Summary?t=${encodeURIComponent(h.maneSelect.transcriptBaseId)}" target="_blank" rel="noopener" title="${esc(`${h.maneSelect.transcriptId} · ${h.maneSelect.proteinLength || '?'} aa · ${h.maneSelect.exonCount || '?'} exons`)}"><span>MANE</span>${esc(h.maneSelect.refseqId)}</a>` : ''}
-            ${z?.zfinId ? `<a class="id-chip" href="https://zfin.org/${encodeURIComponent(z.zfinId.replace(/^ZFIN:/, ''))}" target="_blank" rel="noopener"><span>ZFIN</span>${esc(z.zfinId.replace(/^ZFIN:/, ''))}</a>` : ''}
-            ${m?.mgiId ? `<a class="id-chip" href="https://www.informatics.jax.org/marker/${encodeURIComponent(m.mgiId)}" target="_blank" rel="noopener"><span>MGI</span>${esc(m.mgiId)}</a>` : ''}
-            ${h.chromosome ? `<span class="id-chip"><span>Human</span>chr${esc(h.chromosome)}</span>` : ''}
-            ${z?.chromosome ? `<span class="id-chip"><span>Fish</span>chr${esc(z.chromosome)}</span>` : ''}
-            ${m?.chromosome ? `<span class="id-chip"><span>Mouse</span>chr${esc(m.chromosome)}</span>` : ''}
-          </div>
+          <div class="gene-fullname" style="margin-bottom:0;">${esc(h.name || active?.name || '')}</div>
         </div>
         <div class="gene-header-actions">
           <button type="button" id="bookmark-gene-btn" class="btn ${saved ? 'btn-primary' : ''}">
@@ -4366,6 +4356,16 @@ function renderReport() {
           <button type="button" id="casenote-inline-btn" class="btn">Case-Note PDF</button>
           <button type="button" id="copy-md-inline" class="btn">Copy Summary</button>
         </div>
+      </div>
+      <div class="id-chips" style="margin-top:12px;width:100%;">
+        ${h.hgncId ? `<a class="id-chip" href="https://www.genenames.org/data/gene-symbol-report/#!/hgnc_id/${encodeURIComponent(h.hgncId)}" target="_blank" rel="noopener"><span>HGNC</span>${esc(h.hgncId.replace(/^HGNC:/, ''))}</a>` : ''}
+        ${h.omimGeneId ? `<a class="id-chip" href="https://omim.org/entry/${encodeURIComponent(h.omimGeneId)}" target="_blank" rel="noopener"><span>OMIM</span>${esc(h.omimGeneId)}</a>` : ''}
+        ${h.maneSelect?.refseqId ? `<a class="id-chip" href="https://www.ensembl.org/Homo_sapiens/Transcript/Summary?t=${encodeURIComponent(h.maneSelect.transcriptBaseId)}" target="_blank" rel="noopener" title="${esc(`${h.maneSelect.transcriptId} · ${h.maneSelect.proteinLength || '?'} aa · ${h.maneSelect.exonCount || '?'} exons`)}"><span>MANE</span>${esc(h.maneSelect.refseqId)}</a>` : ''}
+        ${z?.zfinId ? `<a class="id-chip" href="https://zfin.org/${encodeURIComponent(z.zfinId.replace(/^ZFIN:/, ''))}" target="_blank" rel="noopener"><span>ZFIN</span>${esc(z.zfinId.replace(/^ZFIN:/, ''))}</a>` : ''}
+        ${m?.mgiId ? `<a class="id-chip" href="https://www.informatics.jax.org/marker/${encodeURIComponent(m.mgiId)}" target="_blank" rel="noopener"><span>MGI</span>${esc(m.mgiId)}</a>` : ''}
+        ${h.chromosome ? `<span class="id-chip"><span>Human</span>chr${esc(h.chromosome)}</span>` : ''}
+        ${z?.chromosome ? `<span class="id-chip"><span>Fish</span>chr${esc(z.chromosome)}</span>` : ''}
+        ${m?.chromosome ? `<span class="id-chip"><span>Mouse</span>chr${esc(m.chromosome)}</span>` : ''}
       </div>
       ${h.summary || active?.summary ? `<div class="gene-summary">${esc(h.summary || active.summary)}</div>` : ''}
       ${wgdBanner}
