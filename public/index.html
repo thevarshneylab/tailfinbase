@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TailFinBase — Zebrafish &amp; Mouse Model Explorer</title>
-  <link rel="icon" type="image/svg+xml" href="/img/tailfinbase-logo.svg" />
-  <meta name="description" content="TailFinBase is a clinical genetics workbench for comparing human rare variants across zebrafish (Danio rerio) and mouse (Mus musculus), integrating ZFIN, MGI, IMPC, Daniocell, GTEx, HPA, AlphaFold, InterPro/Pfam, Ensembl Compara, gnomAD v4, OpenTargets, ClinVar, UniProt, Bgee, STRING, and PubMed." />
+  <title>TailFinBase — From rare variant to vertebrate model.</title>
+  <link rel="icon" type="image/png" href="/img/tailfinbase-icon.png" />
+  <meta name="description" content="TailFinBase — From rare variant to vertebrate model. A clinical genetics workbench for comparing human rare variants across zebrafish (Danio rerio) and mouse (Mus musculus), integrating ZFIN, MGI, IMPC, Daniocell, GTEx, HPA, AlphaFold, InterPro/Pfam, Ensembl Compara, gnomAD v4, OpenTargets, ClinVar, UniProt, Bgee, STRING, and PubMed." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=23" />
   <script src="/vendor/3Dmol-min.js" defer></script>
 </head>
 <body>
@@ -18,11 +18,11 @@
     <div class="topbar-inner">
       <button type="button" id="brand-home" class="brand" aria-label="Go to TailFinBase home">
         <span class="brand-mark" aria-hidden="true">
-          <img src="/img/tailfinbase-logo.svg" width="34" height="34" alt="" style="display:block;border-radius:9px;" />
+          <img src="/img/tailfinbase-icon.png" width="38" height="38" alt="" style="display:block;width:38px;height:38px;object-fit:contain;" />
         </span>
         <span class="brand-text">
-          <span class="brand-name">TailFinBase</span>
-          <span class="brand-sub">Zebrafish &amp; Mouse Model Explorer</span>
+          <span class="brand-name">Tail<span style="color:#06b6d4;">Fin</span>Base</span>
+          <span class="brand-sub">From rare variant to vertebrate model.</span>
         </span>
       </button>
 
@@ -88,10 +88,13 @@
 
   <!-- Hero Landing View -->
   <main id="hero-view" class="hero-wrap">
-    <div class="hero-eyebrow">
-      Zebrafish (<em>Danio rerio</em>) &amp; Mouse (<em>Mus musculus</em>) Clinical Model Explorer
+    <div class="hero-logo-banner">
+      <img src="/img/tailfinbase-logo.png" alt="TailFinBase — From rare variant to vertebrate model." class="hero-logo-img" />
     </div>
-    <h1 class="hero-title">Compare human rare variants across vertebrate models.</h1>
+    <div class="hero-eyebrow">
+      Zebrafish (<em>Danio rerio</em>) &amp; Mouse (<em>Mus musculus</em>) Clinical Model Workbench
+    </div>
+    <h1 class="hero-title">From rare variant to vertebrate model.</h1>
     <p class="hero-desc">
       A computational workbench for clinical geneticists and functional-genomics labs to design and prioritize <strong>zebrafish</strong> and <strong>mouse</strong> experiments — powered by a precomputed <strong>3.63M-variant vertebrate modelability atlas</strong>, <strong><code>GRCz12tu</code> + Lindel F0 sgRNA design</strong>, <strong>real-genomic knock-in feasibility (ABE/CBE, pegRNA, ssODN)</strong>, <strong><code>pCS2+</code> SP6 rescue cloning</strong>, and <strong>HPO → assay mapping</strong>, integrated with gnomAD, ClinVar, ZFIN, MGI, IMPC, Daniocell, and Bgee.
     </p>

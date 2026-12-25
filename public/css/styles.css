@@ -130,14 +130,13 @@ button, input, select { font-family: inherit; font-size: inherit; }
 }
 .brand:hover { text-decoration: none; }
 .brand-mark {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 9px;
   background: transparent;
-  overflow: hidden;
+  overflow: visible;
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-xs);
   flex-shrink: 0;
 }
 .brand-text {
@@ -560,7 +559,26 @@ button, input, select { font-family: inherit; font-size: inherit; }
 .hero-wrap {
   max-width: 920px;
   margin: 0 auto;
-  padding: 64px 20px 72px;
+  padding: 44px 20px 72px;
+}
+.hero-logo-banner {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  padding: 6px 10px 6px 0;
+}
+[data-theme="dark"] .hero-logo-banner {
+  background: rgba(255, 255, 255, 0.96);
+  padding: 10px 18px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+.hero-logo-img {
+  display: block;
+  height: clamp(54px, 7vw, 84px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 .hero-eyebrow {
   display: inline-flex;
