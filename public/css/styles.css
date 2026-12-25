@@ -825,7 +825,8 @@ button, input, select { font-family: inherit; font-size: inherit; }
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--ink-2);
-  max-width: 100ch;
+  width: 100%;
+  max-width: 100%;
 }
 
 /* WGD Ohnolog Banner */
