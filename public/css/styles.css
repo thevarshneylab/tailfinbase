@@ -2196,7 +2196,39 @@ tr.pt-match-row {
 @media (max-width: 720px) {
   .hero-metrics-strip { grid-template-columns: 1fr; }
   .skel-row { grid-template-columns: 1fr; }
-  .section-jumpbar { top: 64px; }
+  .section-jumpbar {
+    top: 64px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .section-jumpbar::-webkit-scrollbar { display: none; }
+  .jumpbar-lbl, .jump-pill { flex-shrink: 0; white-space: nowrap; }
+  .section-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .section-tabs::-webkit-scrollbar { display: none; }
+  .section-tabs .tab-btn { flex-shrink: 0; white-space: nowrap; }
+  .gene-header-top { flex-direction: column; align-items: stretch; }
+  .gene-header-actions .btn { padding: 5px 10px; font-size: 12px; }
+}
+@media (max-width: 540px) {
+  body { overflow-x: clip; }
+  .topbar-inner { padding: 8px 12px; gap: 8px; }
+  .brand-mark, .brand-mark img { width: 38px !important; height: 38px !important; }
+  .brand-name { font-size: 15.5px; }
+  .brand-sub { font-size: 10.5px; }
+  .topbar-actions { gap: 4px; }
+  .topbar-actions .btn { padding: 6px 8px; }
+  .topbar-actions .btn span:not(.badge-count) { display: none; }
+  .gene-h1 { font-size: 22px; }
+  .gene-zf-title { font-size: 20px; }
+  .panel-body { padding: 12px; }
+  .af3d-canvas { height: 300px !important; }
 }
 
 @media print {
